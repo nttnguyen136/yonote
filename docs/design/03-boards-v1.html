@@ -165,6 +165,7 @@
     W02: ['PWA Offline Launch', 'cached', 'uncached'],
   };
   const sample = {
+    newNote: { title: '', heading: '', text: '' },
     offline: { title: 'Họp thứ Hai', heading: 'Việc cần làm', lines: ['Chốt phạm vi sprint', 'Gửi bản xem trước'] },
     cloud: { title: 'Sprint handoff', heading: 'Sprint handoff', text: 'Confirm the review checklist.' },
     imported: { title: 'review.md', heading: 'Review', text: 'Check links and states.' },
@@ -209,10 +210,16 @@
     </section>`);
   }
 
-  function notesList(cloud, state, selected) {
+  function noteRow(note, selected) {
+    const excerpt = note.lines ? note.lines[0] : note.text;
+    return `<button class="note" ${selected ? 'aria-current="true"' : ''}><span>${note.title || 'Untitled note'}</span><small>${excerpt || 'Empty note'}</small></button>`;
+  }
+
+  function notesList(cloud, state, selectedNote) {
     const note = sample[cloud ? 'cloud' : 'offline'];
     let list = `<div class="note-list">
-      <button class="note" ${selected ? 'aria-current="true"' : ''}><span>${note.title}</span><small>${cloud ? note.text : note.lines[0]}</small></button>
+      ${selectedNote === sample.newNote ? noteRow(selectedNote, true) : ''}
+      ${noteRow(note, selectedNote === note)}
       <button class="note"><span>${cloud ? 'Diagram notes' : 'Ý tưởng cuối tuần'}</span><small>${cloud ? 'Use the Mermaid flowchart.' : 'Pinned · Vẽ sơ đồ trước khi viết.'}</small></button>
     </div>`;
     if (state === 'empty') list = '<p class="subtle">No notes yet. Create a note or import Markdown.</p>';
@@ -229,25 +236,24 @@
   function readNote(note, cloud, options = {}) {
     const paragraph = note.lines ? `<ul>${note.lines.map(line => `<li>${line}</li>`).join('')}</ul>` : `<p>${note.text}</p>`;
     const actions = options.imported
-      ? row(button('Save as new note', 'primary', options.busy ? 'disabled' : ''), button('Overwrite selected note'), button('Export Markdown'), button('Close preview', 'ghost'))
+      ? row(button('Save as new note', 'primary', options.busy ? 'disabled' : ''), button('Overwrite selected note', '', options.busy ? 'disabled' : ''), button('Export Markdown'), button('Close preview', 'ghost'))
       : row(button('Edit'), button('Export Markdown'), cloud ? button('Share') : '');
     return `<section class="surface stack reading">
       <div class="stack"><p class="meta">${options.public ? 'Read-only shared note' : options.imported ? 'Local Markdown preview · Not saved to cloud' : options.duplicate ? 'Live preview' : 'View only'}</p>
-      <h2>${note.title}</h2><p class="meta">Updated Dec 2, 2026 · 09:10</p></div>
+      <h2>${note.title || 'Untitled note'}</h2>${note === sample.newNote ? '' : '<p class="meta">Updated Dec 2, 2026 · 09:10</p>'}</div>
       ${options.public || options.duplicate ? '' : actions}
-      <article><h3>${note.heading}</h3>${paragraph}</article>
+      <article>${note.heading ? `<h3>${note.heading}</h3>${paragraph}` : '<p class="subtle">Empty note</p>'}</article>
     </section>`;
   }
 
   function noteEditor(note, cloud, state) {
-    const isNew = state === 'new';
     const markdown = note.lines ? note.lines.map(line => '- ' + line).join('\n') : note.text;
     return `<section class="surface stack">
       <div class="panel-head"><h3>Edit</h3>${row(button('Preview'), cloud ? button('Share') : '', button('More'))}</div>
-      <div><label for="note-title" class="label">Title</label><input id="note-title" class="${state === 'focus' ? 'sample-focus' : ''}" value="${isNew ? '' : note.title}" placeholder="Untitled note" readonly></div>
+      <div><label for="note-title" class="label">Title</label><input id="note-title" class="${['focus', 'new'].includes(state) ? 'sample-focus' : ''}" value="${note.title}" placeholder="Untitled note" readonly></div>
       <div><label for="markdown" class="label">Markdown</label>
         <div class="toolbar" aria-label="Markdown formatting">${button('H', 'ghost', 'aria-label="Heading" title="Heading"')}${button('B', 'ghost', 'aria-label="Bold" title="Bold"')}${button('&lt;/&gt;', 'ghost', 'aria-label="Code" title="Code"')}</div>
-        <textarea id="markdown" placeholder="# My first note" readonly>${isNew ? '' : `# ${note.heading}\n\n${markdown}`}</textarea>
+        <textarea id="markdown" placeholder="# My first note" readonly>${note.heading ? `# ${note.heading}\n\n${markdown}` : ''}</textarea>
       </div>
     </section>`;
   }
@@ -257,7 +263,7 @@
     const edit = screen.endsWith('02') || screen === 'O04';
     const imported = screen === 'C05';
     const failed = screen === 'O04';
-    const note = sample[imported ? 'imported' : cloud ? 'cloud' : 'offline'];
+    const note = state === 'new' ? sample.newNote : sample[imported ? 'imported' : cloud ? 'cloud' : 'offline'];
     const displayNote = failed ? { ...note, lines: [...note.lines, 'Kiểm tra bản tải xuống'] } : note;
     const saved = cloud ? 'Saved to cloud.' : 'Saved in this browser.';
     const status = ['retrying', 'saving'].includes(state) ? 'Saving…'
@@ -276,17 +282,16 @@
     if (imported && state === 'error') alert = notice('error', 'Couldn’t save the imported note.', 'Your preview is still here.', row(button('Retry', 'primary')));
     if (imported && state === 'saving') alert = notice('', 'Saving imported note…');
     const work = `<div class="work-grid notes-grid">
-      ${list ? notesList(cloud, listState, false) : `<div class="rail">${notesList(cloud, 'list', true)}</div>`}
+      ${list ? notesList(cloud, listState, null) : `<div class="rail">${notesList(cloud, 'list', imported ? sample.cloud : note)}</div>`}
       ${list ? `<div class="adjacent">${section('Select a note', '<p class="subtle">Choose a note from the list or create one.</p>')}</div>`
           : edit ? `<div class="story-grid edit-grid">${noteEditor(displayNote, cloud, state)}<div class="duplicate">${readNote(displayNote, cloud, { duplicate: true })}</div></div>`
           : readNote(displayNote, cloud, { imported, busy: state === 'saving' }) }
     </div>`;
-    const empty = list && ['empty', 'loading', 'error'].includes(state);
-    const saveControls = row(!imported && (!list || state === 'list') ? `<span class="status ${statusClass}">${status}</span>` : '',
-      cloud && !imported ? button(state === 'saving' ? 'Saving…' : 'Save', '', status === saved || list ? 'disabled' : '') : '',
+    const saveControls = row(!imported && !list ? `<span class="status ${statusClass}">${status}</span>` : '',
+      cloud && !imported ? button(state === 'saving' ? 'Saving…' : 'Save', '', status === saved || list || state === 'saving' ? 'disabled' : '') : '',
       cloud && !imported ? button('Auto-save: ' + (state === 'unsaved' ? 'Off' : 'On'), 'ghost') : '');
     return shell(cloud ? 'Cloud Notes · Cloud workspace' : 'Private Offline Mode · This browser',
-      button(cloud ? 'Lock' : 'Exit'), `${nav('Note views', ['Notes', 'Edit', 'Preview'], list ? 'Notes' : edit ? 'Edit' : 'Preview', empty ? ['Edit', 'Preview'] : imported ? ['Edit'] : '')}
+      button(cloud ? 'Lock' : 'Exit'), `${nav('Note views', ['Notes', 'Edit', 'Preview'], list ? 'Notes' : edit ? 'Edit' : 'Preview', list ? ['Edit', 'Preview'] : imported ? ['Edit'] : '')}
       <div class="stack"><div class="save-line">${saveControls}</div>${alert}${work}</div>`, cloud ? '' : 'notes');
   }
 

@@ -51,4 +51,12 @@ Ngày 2026-12-02, Chromium chạy bản HTML qua máy chủ tĩnh ở 320, 390, 
 | Phản hồi về bản v1 | Chủ sản phẩm chọn A và không yêu cầu chỉnh sửa thêm. |
 | Người duyệt / ngày duyệt | Chủ sản phẩm, qua phản hồi “Chọn A” ngày 2026-12-02 |
 | Bản giao cho #3 | [Wireframe v1 · phương án A · màn Unlock](13-private-notes-v1.html#A/unlock) |
-| SHA-256 của HTML v1 | `f1b3443087cd8a48989550bbd73198e502f3fcb51f33bb451e2fb24b5b6cdfc6` |
+| SHA-256 của [HTML v1 lúc duyệt](https://github.com/nttnguyen136/yonote/blob/56c43abb45a453000fb793d882bbbe097bd899e7/docs/design/13-private-notes-v1.html) | `f1b3443087cd8a48989550bbd73198e502f3fcb51f33bb451e2fb24b5b6cdfc6` |
+
+## Mở lại liên kết sau hiệu chỉnh
+
+Từ Preview, mở liên kết `#A/unlock` ngay trong cùng tab để quay về màn chọn nơi lưu. Nếu ghi thất bại, wireframe giữ bản nháp trên màn cũ và đưa focus về Retry. SHA-256 của [HTML đang bàn giao](13-private-notes-v1.html#A/unlock) là `cd4185aedf37c77895a7400c299f5090399b14e16f5a2e5112961c74808130fd`.
+
+| Mở lại Unlock sau khi đã lưu | Mở liên kết khi bản nháp đang lỗi |
+| --- | --- |
+| ![Màn Unlock chỉ hiện hai nơi lưu](review-images/13-unlock.png) | ![Màn Edit giữ nội dung và hiển thị Retry, Export Markdown](review-images/13-guard.png) |

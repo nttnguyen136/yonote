@@ -119,8 +119,7 @@
 <script>
   const el = id => document.getElementById(id);
   const tabs = document.querySelectorAll('[data-page]');
-  const [initialVariant, initialPage] = location.hash.slice(1).split('/');
-  let variant = initialVariant === 'B' ? 'B' : 'A';
+  let variant;
   let page, library, failed = false, simulateFailure = false, exported = false;
   const storageKey = () => 'yonote-wireframe-13-v1-' + variant;
   const selected = () => library.notes.find(note => note.id === library.last);
@@ -187,7 +186,7 @@
     const note = selected();
     if (['edit','preview'].includes(next) && !note) next = 'notes';
     page = next;
-    location.replace('#' + variant + '/' + page);
+    updateHash();
     const privatePage = ['notes','edit','preview'].includes(page);
     el('workspace').hidden = !privatePage;
     el('exit').hidden = !privatePage;
@@ -218,13 +217,31 @@
     el('retry').focus();
     return false;
   }
-  function choose(next) {
-    if (next === variant || !guardDraft()) return;
+  function setVariant(next) {
     variant = next;
     library = load();
     simulateFailure = false;
     status('');
+  }
+  function choose(next) {
+    if (next === variant || !guardDraft()) return;
+    setVariant(next);
     show('unlock');
+  }
+  function updateHash() {
+    const hash = '#' + variant + '/' + page;
+    if (location.hash !== hash) location.replace(hash);
+  }
+  function openHash() {
+    if (page && location.hash === '#' + variant + '/' + page) return;
+    if (!guardDraft()) {
+      updateHash();
+      return;
+    }
+    const [requestedVariant, requestedPage] = location.hash.slice(1).split('/');
+    const nextVariant = requestedVariant === 'B' ? 'B' : 'A';
+    if (nextVariant !== variant) setVariant(nextVariant);
+    show(requestedPage, Boolean(page));
   }
   function newNote() {
     const note = {id:crypto.randomUUID(), title:'', body:''};
@@ -282,7 +299,7 @@
   window.addEventListener('beforeunload', event => {
     if (failed) { event.preventDefault(); event.returnValue = ''; }
   });
-  library = load();
-  show(initialPage, false);
+  window.addEventListener('hashchange', openHash);
+  openHash();
 </script>
 </html>
