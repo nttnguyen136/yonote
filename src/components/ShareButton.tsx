@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../lib/types';
 import { createNoteShare, getNoteShare, revokeNoteShare } from '../lib/api';
 import type { NoteShare } from '../lib/api';
@@ -11,10 +11,12 @@ export function ShareButton({
   token,
   note,
   onBeforeOpen,
+  onFailure,
 }: {
   token: string;
   note: Note;
   onBeforeOpen: () => Promise<void>;
+  onFailure: (cause: unknown, fallback: string) => string;
 }) {
   const [open, setOpen] = useState(false);
   const [share, setShare] = useState<NoteShare | null>(null);
@@ -23,6 +25,10 @@ export function ShareButton({
   const [copied, setCopied] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+  }, [open]);
   const shareUrl = share ? buildShareUrl(share.shareId) : '';
 
   async function openDialog() {
@@ -30,11 +36,12 @@ export function ShareButton({
     setLoading(true);
     setError('');
     setCopied(false);
+    setShare(null);
     try {
       await onBeforeOpen();
       setShare(await getNoteShare(token, note.id));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to load sharing settings.');
+      setError(onFailure(cause, 'Unable to load sharing settings.'));
     } finally {
       setLoading(false);
     }
@@ -46,7 +53,7 @@ export function ShareButton({
     try {
       setShare(await createNoteShare(token, note.id));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to create a share link.');
+      setError(onFailure(cause, 'Unable to create a share link.'));
     } finally {
       setLoading(false);
     }
@@ -58,7 +65,8 @@ export function ShareButton({
       await navigator.clipboard.writeText(shareUrl);
     } catch {
       linkRef.current?.select();
-      document.execCommand('copy');
+      setError('Select the link and press Ctrl/Cmd+C to copy it.');
+      return;
     }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
@@ -73,7 +81,7 @@ export function ShareButton({
       setShare(null);
       setCopied(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to revoke the share link.');
+      setError(onFailure(cause, 'Unable to revoke the share link.'));
     } finally {
       setLoading(false);
     }
@@ -86,13 +94,15 @@ export function ShareButton({
       </button>
 
       {open && (
-        <div className="share-dialog-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
-          <section
+          <dialog ref={dialog} onCancel={() => setOpen(false)} onClose={() => setOpen(false)}
             className="share-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="share-dialog-title"
-            onMouseDown={(event) => event.stopPropagation()}
+            onClick={event => { if (event.target === dialog.current) {
+              const box = dialog.current.getBoundingClientRect();
+              if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) setOpen(false);
+            } }}
           >
             <div className="share-dialog-heading">
               <div>
@@ -109,9 +119,9 @@ export function ShareButton({
             </p>
 
             {loading && <div className="share-dialog-status">Loading sharing settings…</div>}
-            {error && <div className="form-error" role="alert">{error}</div>}
+            {error && <div className="form-error" role="alert">{error} <button className="ghost-button" onClick={() => setOpen(false)}>Back to note</button></div>}
 
-            {!loading && !share && (
+            {!loading && !error && !share && (
               <div className="share-dialog-empty">
                 <strong>This note is private.</strong>
                 <p>Create a random public link. You can revoke it at any time.</p>
@@ -138,8 +148,7 @@ export function ShareButton({
                 </div>
               </div>
             )}
-          </section>
-        </div>
+          </dialog>
       )}
     </>
   );

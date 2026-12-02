@@ -1,5 +1,7 @@
+import { BrandMark } from './BrandMark';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  ReactNode,
   ChangeEvent,
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -178,6 +180,7 @@ function clamp(value: number, minimum: number, maximum: number): number {
 }
 
 interface LiveUmlWorkspaceProps {
+  recovery: ReactNode;
   plantUmlSource: string;
   onPlantUmlSourceChange: (source: string) => void;
   mermaidSource: string;
@@ -218,6 +221,7 @@ export function LiveUmlWorkspace({
   onThemeChange,
   onClose,
   onExit,
+  recovery,
   canInstall,
   onInstall,
 }: LiveUmlWorkspaceProps) {
@@ -293,10 +297,10 @@ export function LiveUmlWorkspace({
     setMobileView('editor');
   }
 
-  async function copySource() {
+  async function copyText(value: string) {
     closeActionMenu();
     try {
-      await navigator.clipboard.writeText(source);
+      await navigator.clipboard.writeText(value);
       setCopyState('copied');
       window.setTimeout(() => setCopyState('idle'), 1500);
     } catch {
@@ -389,7 +393,7 @@ export function LiveUmlWorkspace({
     <main className="live-uml-shell">
       <header className="topbar live-uml-topbar">
         <div className="brand">
-          <span>Y</span>
+          <BrandMark />
           <div className="brand-copy">
             <strong>YONOTE</strong>
             <small>Private workspace</small>
@@ -415,9 +419,10 @@ export function LiveUmlWorkspace({
         </div>
       </header>
 
+      {recovery}
       <div className="offline-banner live-uml-banner">
         <span className="offline-banner-icon" aria-hidden="true">◎</span>
-        <span><strong>Local rendering</strong> · Source is saved locally in this browser and never reaches an API or D1.</span>
+        <span><strong>Local rendering</strong> · This browser · PlantUML and Mermaid render on your device.</span>
       </div>
 
       <section className="live-uml-toolbar" aria-label="Diagram controls">
@@ -478,6 +483,10 @@ export function LiveUmlWorkspace({
           >
             Export SVG
           </button>
+          {typeof navigator.clipboard?.writeText === 'function' && (
+            <button className="ghost-button" disabled={!renderedSvg || Boolean(renderError)} onClick={() => void copyText(renderedSvg)}>Copy SVG</button>
+          )}
+          {copyState !== 'idle' && <span role="status">{copyState === 'copied' ? 'Copied' : 'Copy failed. Use Export instead.'}</span>}
           <details ref={actionMenuRef} className="live-uml-more">
             <summary className="ghost-button">More</summary>
             <div className="live-uml-action-menu">
@@ -485,8 +494,8 @@ export function LiveUmlWorkspace({
                 closeActionMenu();
                 fileInputRef.current?.click();
               }}>Import file</button>
-              <button className="ghost-button" type="button" onClick={() => void copySource()}>
-                {copyState === 'copied' ? 'Copied' : copyState === 'error' ? 'Copy failed' : 'Copy source'}
+              <button className="ghost-button" type="button" onClick={() => void copyText(source)}>
+                Copy source
               </button>
               <button className="ghost-button" type="button" onClick={() => {
                 closeActionMenu();
@@ -545,6 +554,10 @@ export function LiveUmlWorkspace({
             <strong>Live preview · {languageLabel}</strong>
             <span className={renderError ? 'preview-status error' : 'preview-status'}>{previewStatus}</span>
           </div>
+          {renderError && <button className="ghost-button" onClick={() => {
+            setMobileView('editor');
+            requestAnimationFrame(() => workspaceRef.current?.querySelector<HTMLElement>('.cm-content')?.focus());
+          }}>Back to source</button>}
           <div className="live-uml-preview-canvas">
             {renderSource.trim() ? (
               <DiagramViewport key={language}>

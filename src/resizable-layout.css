@@ -52,7 +52,7 @@ body.yonote-resizing * {
   user-select: none !important;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .workspace {
     display: flex;
     grid-template-columns: none;
@@ -153,7 +153,7 @@ body.yonote-resizing * {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .sidebar-collapse-button,
   .sidebar-restore-rail,
   .workspace-resizer {

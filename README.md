@@ -2,7 +2,11 @@
 
 YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, chạy trên Cloudflare Workers + D1. Ứng dụng hỗ trợ Mermaid, PlantUML, PWA và một workspace offline tách biệt hoàn toàn khỏi dữ liệu cloud.
 
-> Phạm vi hiện tại: Cloud Notes có public read-only link; Live Diagram chỉ có trong Private Offline Mode.
+Màn đầu tiên cho chọn **This browser** hoặc **Cloud workspace**. Với ghi chú riêng tư, chọn một ghi chú để đọc hoặc bấm **New note** để viết. Trên điện thoại, dùng **Notes**, **Edit** và **Preview** để chuyển màn. Trên desktop, danh sách, trình soạn và bản xem trước có thể hiển thị cạnh nhau.
+
+Khi trình duyệt từ chối ghi, bản nháp vẫn mở để thử **Retry** hoặc xuất Markdown. Khi phiên Cloud hết hạn, bạn có thể tải các bản nháp trước khi nhập lại key. Các bản nháp Cloud chỉ tồn tại trong RAM cho đến khi đóng hoặc tải lại trang.
+
+[Thiết kế đã duyệt, thứ tự issue và kết quả kiểm thử bản chạy](docs/design/backlog.md)
 
 ## Mục lục
 
@@ -21,7 +25,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Tạo, sửa, xóa, tìm kiếm, ghim và export ghi chú Markdown.
 - Import hoặc kéo-thả file `.md` (`.md`, `.markdown`, `.txt`, tối đa 1 MB UTF-8): ở Cloud Mode mở bản xem tạm **View-only** trên RAM (kèm tùy chọn lưu thành Note mới hoặc cập nhật đè vào Note đang chọn); ở Private Offline Mode tự động tạo luôn thành một Offline Note mới ở chế độ **View-only** và lưu bền vững trên trình duyệt.
 - Chế độ đọc **View-only** cho phép ẩn khung soạn thảo để xem Preview toàn vùng làm việc và khóa chỉnh sửa nhầm cho đến khi chuyển lại sang `Edit`.
-- Ở Cloud Mode, có nút bật/tắt **Auto-save** trên Topbar (mặc định tắt, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
+- Ở Cloud Mode, có nút bật/tắt **Auto-save** trong nhóm điều khiển lưu (mặc định tắt, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
 - Phát hiện conflict khi nhiều tab cùng sửa một note.
 - GitHub Flavored Markdown, Mermaid và PlantUML render ngay trong trình duyệt.
 - Public read-only link cho từng Cloud Note; có thể copy hoặc revoke ngay.

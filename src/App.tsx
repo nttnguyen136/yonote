@@ -1,6 +1,9 @@
+import { BrandMark } from './components/BrandMark';
+import { UnlockScreen } from './components/UnlockScreen';
+import { DraftRecovery } from './components/DraftRecovery';
+import { exportDraft, type DraftFile } from './lib/download';
 import {
   ChangeEvent,
-  FormEvent,
   lazy,
   Suspense,
   useCallback,
@@ -180,137 +183,16 @@ function useInstallPrompt() {
   }, []);
 
   const install = useCallback(async () => {
-    if (!promptEvent) return;
+    if (!promptEvent) {
+      window.alert('To install YONOTE, open your browser menu and choose Install app or Add to Home Screen when available.');
+      return;
+    }
     await promptEvent.prompt();
     await promptEvent.userChoice;
     setPromptEvent(null);
   }, [promptEvent]);
 
-  return { canInstall: Boolean(promptEvent) && !installed, install };
-}
-
-function UnlockScreen({
-  onUnlock,
-  onOffline,
-  theme,
-  onThemeChange,
-  canInstall,
-  onInstall,
-}: {
-  onUnlock: (key: string) => Promise<void>;
-  onOffline: () => void;
-  theme: ThemePreference;
-  onThemeChange: (theme: ThemePreference) => void;
-  canInstall: boolean;
-  onInstall: () => Promise<void>;
-}) {
-  const [key, setKey] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [showKey, setShowKey] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!key) return;
-    setSubmitting(true);
-    setError('');
-    try {
-      await onUnlock(key);
-      setKey('');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to unlock YONOTE.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <main className="unlock-page">
-      <header className="unlock-header">
-        <div className="brand brand-large">
-          <span>Y</span>
-          <div>
-            <strong>YONOTE</strong>
-            <small>Notes and diagrams</small>
-          </div>
-        </div>
-        <div className="unlock-tools">
-          {canInstall && (
-            <button className="ghost-button" type="button" onClick={() => void onInstall()}>
-              Install app
-            </button>
-          )}
-          <ThemeSelect value={theme} onChange={onThemeChange} />
-        </div>
-      </header>
-
-      <section className="unlock-layout">
-        <div className="unlock-intro">
-          <span className="eyebrow">Private · Fast · Installable</span>
-          <h1>Write clearly.<br /><span>Think visually.</span></h1>
-          <p>
-            A focused Markdown workspace with local Mermaid and PlantUML rendering,
-            designed for both cloud notes and private offline sessions.
-          </p>
-          <div className="feature-pills" aria-label="YONOTE features">
-            <span>Markdown</span>
-            <span>Mermaid</span>
-            <span>PlantUML</span>
-            <span>PWA offline</span>
-          </div>
-        </div>
-
-        <form className="unlock-card" onSubmit={submit}>
-          <div className="unlock-card-heading">
-            <span className="section-label">Cloud workspace</span>
-            <h2>Open your notes</h2>
-            <p>Enter your access key. The key and session token stay out of browser storage.</p>
-          </div>
-
-          <label className="field-label" htmlFor="access-key">Access key</label>
-          <div className="access-key-field">
-            <AppIcon name="lock" />
-            <input
-              id="access-key"
-              type={showKey ? 'text' : 'password'}
-              value={key}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setKey(event.target.value)}
-              autoComplete="current-password"
-              autoFocus
-              maxLength={512}
-              placeholder="Enter access key"
-              aria-describedby="access-key-help"
-            />
-            <button
-              type="button"
-              className="key-visibility-button"
-              aria-label={showKey ? 'Hide access key' : 'Show access key'}
-              title={showKey ? 'Hide access key' : 'Show access key'}
-              aria-pressed={showKey}
-              onClick={() => setShowKey((visible) => !visible)}
-            >
-              {showKey ? 'Hide' : 'Show'}
-            </button>
-          </div>
-          <p className="field-help" id="access-key-help">Used only to open this session—never saved in the browser.</p>
-          {error && <div className="form-error" role="alert">{error}</div>}
-          <button className="primary-button unlock-submit" type="submit" disabled={!key || submitting}>
-            {submitting ? 'Opening workspace…' : 'Open cloud notes'}
-          </button>
-
-          <div className="unlock-divider"><span>Private workspace</span></div>
-          <button className="offline-workspace-button" type="button" onClick={onOffline}>
-            <span className="offline-workspace-icon" aria-hidden="true"><AppIcon name="offline" /></span>
-            <span>
-              <strong>Open Private Offline Mode</strong>
-              <small>Notes and live diagrams saved in browser storage. Nothing is sent to D1.</small>
-            </span>
-            <span className="offline-workspace-arrow" aria-hidden="true"><AppIcon name="arrow-right" /></span>
-          </button>
-        </form>
-      </section>
-    </main>
-  );
+  return { canInstall: !installed, install };
 }
 
 export default function App() {
@@ -333,7 +215,15 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     initialOffline.isActive ? initialOffline.selectedId : null,
   );
+  const [exitMessage, setExitMessage] = useState('');
+  const [startAtCloud, setStartAtCloud] = useState(false);
+  const [expiredDrafts, setExpiredDrafts] = useState<DraftFile[] | null>(null);
+  const previewRef = useRef<LocalMarkdownPreview | null>(null);
+  const [lockPending, setLockPending] = useState(false);
+  const [storageFailed, setStorageFailed] = useState(false);
+  const lastSaved = useRef(initialOffline);
   const [search, setSearch] = useState('');
+  const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [globalError, setGlobalError] = useState('');
   const [saveState, setSaveState] = useState<SaveState>(() =>
@@ -357,6 +247,8 @@ export default function App() {
   const { canInstall, install } = useInstallPrompt();
 
   const modeRef = useRef<WorkspaceMode>(mode);
+  const sessionRevision = useRef(0);
+  const revision = sessionRevision.current;
   const notesRef = useRef(notes);
   const selectedIdRef = useRef(selectedId);
   const dirtyIdsRef = useRef(new Set<string>());
@@ -402,22 +294,20 @@ export default function App() {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
 
+  previewRef.current = localPreview;
+  const persistOffline = useCallback((active: boolean, previous = false) => {
+    const snapshot = previous ? { ...lastSaved.current, isActive: active } : {
+      isActive: active, appView, notes, selectedId, isViewOnly, liveUmlSource, liveMermaidSource,
+    };
+    const saved = saveOfflineWorkspaceState(snapshot);
+    setStorageFailed(!saved);
+    if (saved) lastSaved.current = snapshot;
+    return saved;
+  }, [appView, notes, selectedId, isViewOnly, liveUmlSource, liveMermaidSource]);
+
   useEffect(() => {
-    if (mode !== 'offline') return;
-    const saved = saveOfflineWorkspaceState({
-      isActive: true,
-      appView,
-      notes,
-      selectedId,
-      isViewOnly,
-      liveUmlSource,
-      liveMermaidSource,
-    });
-    if (!saved) {
-      setSaveState('error');
-      setGlobalError('Unable to save offline workspace to browser storage.');
-    }
-  }, [appView, isViewOnly, liveMermaidSource, liveUmlSource, mode, notes, selectedId]);
+    if (mode === 'offline') persistOffline(true);
+  }, [mode, persistOffline]);
 
   const resetViewAndPreviewState = useCallback(() => {
     setLocalPreview(null);
@@ -425,14 +315,10 @@ export default function App() {
     setIsViewOnly(false);
   }, []);
 
-  const lock = useCallback(() => {
-    if (modeRef.current === 'offline') {
-      const currentSaved = loadOfflineWorkspaceState();
-      saveOfflineWorkspaceState({
-        ...currentSaved,
-        isActive: false,
-      });
-    }
+  const endSession = useCallback(() => {
+    sessionRevision.current++;
+    setCreating(false);
+    setLockPending(false);
     modeRef.current = 'locked';
     setMode('locked');
     setAppView('notes');
@@ -453,20 +339,37 @@ export default function App() {
     clearSaveTimer();
   }, [clearSaveTimer, resetViewAndPreviewState]);
 
+  function exitOffline(previous = false) {
+    if (storageFailed && !previous) return;
+    if (previous && !window.confirm('Exit and keep the previous saved version?')) return;
+    if (!persistOffline(false, previous)) return;
+    setExitMessage('Your saved notes are still in this browser.');
+    setStartAtCloud(false);
+    endSession();
+  }
+
+  const collectCloudDrafts = useCallback((): DraftFile[] => {
+    const files = notesRef.current.filter(note => dirtyIdsRef.current.has(note.id) || inFlightRef.current.has(note.id))
+      .map(note => ({ id: note.id, name: (note.title || 'Untitled note') + '.md', content: note.content }));
+    const preview = previewRef.current;
+    if (preview) files.push({ id: 'import', name: preview.fileName, content: preview.content });
+    return files;
+  }, []);
+
   const handleApiFailure = useCallback(
     (cause: unknown, fallback: string) => {
-      if (cause instanceof ApiError && cause.status === 401) {
-        lock();
-        return 'Session expired. Enter the key again.';
+      if (sessionRevision.current === revision && cause instanceof ApiError && cause.status === 401 && modeRef.current === 'online') {
+        setExpiredDrafts(collectCloudDrafts());
+        endSession();
+        return 'Session expired.';
       }
       return cause instanceof Error ? cause.message : fallback;
-    },
-    [lock],
+    }, [collectCloudDrafts, endSession, revision],
   );
 
   const flushSave = useCallback(
     async (id: string) => {
-      if (mode !== 'online' || !token || inFlightRef.current.has(id) || !dirtyIdsRef.current.has(id)) return;
+      if (sessionRevision.current !== revision || mode !== 'online' || !token || inFlightRef.current.has(id) || !dirtyIdsRef.current.has(id)) return;
       const snapshot = notesRef.current.find((note) => note.id === id);
       if (!snapshot) return;
 
@@ -475,9 +378,10 @@ export default function App() {
       inFlightRef.current.add(id);
       if (selectedIdRef.current === id) setSaveState('saving');
 
+      let reschedule = false;
       try {
         const saved = await updateNote(token, snapshot);
-        if (modeRef.current !== 'online') return;
+        if (revision !== sessionRevision.current) return;
         const latest = notesRef.current.find((note) => note.id === id);
         const changedWhileSaving = Boolean(
           latest &&
@@ -499,23 +403,30 @@ export default function App() {
           }),
         );
 
-        if (changedWhileSaving) dirtyIdsRef.current.add(id);
+        if (changedWhileSaving) {
+          dirtyIdsRef.current.add(id);
+          reschedule = true;
+        }
         if (selectedIdRef.current === id) setSaveState(changedWhileSaving ? 'unsaved' : 'saved');
       } catch (cause) {
-        if (modeRef.current !== 'online') return;
+        if (revision !== sessionRevision.current) return;
         dirtyIdsRef.current.add(id);
+        if (cause instanceof ApiError && cause.status === 401) {
+          handleApiFailure(cause, 'Session expired.');
+          return;
+        }
         if (selectedIdRef.current === id) {
           setSaveState(cause instanceof ApiError && cause.status === 409 ? 'conflict' : 'error');
           setGlobalError(handleApiFailure(cause, 'Unable to save the note.'));
         }
       } finally {
-        inFlightRef.current.delete(id);
-        if (modeRef.current === 'online' && autoSaveRef.current && dirtyIdsRef.current.has(id)) {
-          setEditSignal((value) => value + 1);
+        if (revision === sessionRevision.current) {
+          inFlightRef.current.delete(id);
+          if (reschedule && autoSaveRef.current) setEditSignal((value) => value + 1);
         }
       }
     },
-    [autoSaveRef, clearSaveTimer, handleApiFailure, mode, token],
+    [autoSaveRef, clearSaveTimer, handleApiFailure, mode, revision, token],
   );
 
   useEffect(() => {
@@ -530,15 +441,15 @@ export default function App() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         if (mode === 'online' && selectedIdRef.current) void flushSave(selectedIdRef.current);
-        if (mode === 'offline') setSaveState('offline');
+        if (mode === 'offline') persistOffline(true);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [flushSave, mode]);
+  }, [flushSave, mode, persistOffline]);
 
   function startPanelResize(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0 || window.matchMedia('(max-width: 900px)').matches) return;
+    if (event.button !== 0 || window.matchMedia('(max-width: 1023px)').matches) return;
 
     const workspace = workspaceRef.current;
     if (!workspace) return;
@@ -601,18 +512,19 @@ export default function App() {
   async function performUnlock(key: string) {
     setAppView('notes');
     const nextToken = await unlock(key);
-    modeRef.current = 'online';
-    setToken(nextToken);
-    setMode('online');
+    setExitMessage('');
     resetViewAndPreviewState();
     setLoading(true);
     setGlobalError('');
     try {
       const loaded = await listNotes(nextToken);
+      modeRef.current = 'online';
+      setToken(nextToken);
+      setMode('online');
       setNotes(loaded);
-      setSelectedId(loaded[0]?.id ?? null);
+      setSelectedId(null);
       setSaveState(loaded.length ? 'saved' : 'idle');
-      setMobileView(loaded.length ? 'editor' : 'notes');
+      setMobileView('notes');
     } catch (cause) {
       modeRef.current = 'locked';
       setToken(null);
@@ -629,26 +541,25 @@ export default function App() {
       ...saved,
       isActive: true,
     };
-    saveOfflineWorkspaceState(nextState);
+    lastSaved.current = saved;
+    setExitMessage('');
     modeRef.current = 'offline';
     notesRef.current = nextState.notes;
-    selectedIdRef.current = nextState.selectedId;
+    selectedIdRef.current = null;
     setMode('offline');
-    setAppView(nextState.appView);
+    setAppView('notes');
     setLiveUmlSource(nextState.liveUmlSource);
     setLiveMermaidSource(nextState.liveMermaidSource);
     setToken(null);
     setNotes(nextState.notes);
-    setSelectedId(nextState.selectedId);
+    setSelectedId(null);
     setLocalPreview(null);
     setIsLocalPreviewActive(false);
-    setIsViewOnly(nextState.isViewOnly);
+    setIsViewOnly(false);
     setSearch('');
     setGlobalError('');
     setSaveState('offline');
-    setMobileView(
-      nextState.selectedId ? (nextState.isViewOnly ? 'preview' : 'editor') : 'notes',
-    );
+    setMobileView('notes');
     dirtyIdsRef.current.clear();
     inFlightRef.current.clear();
   }
@@ -695,37 +606,73 @@ export default function App() {
     setIsLocalPreviewActive(false);
     setSaveState(resolveNoteSaveState(mode, id, dirtyIdsRef.current));
     setGlobalError('');
-    setMobileView(isViewOnly ? 'preview' : 'editor');
+    setIsViewOnly(isOfflineMode);
+    setMobileView(isOfflineMode ? 'preview' : 'editor');
   }
 
   async function addNote() {
     if (isOfflineMode) {
-      const note = createOfflineNote('Untitled offline note', '');
+      const note = createOfflineNote('', '');
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
       setIsLocalPreviewActive(false);
       setIsViewOnly(false);
       setSaveState('offline');
       setMobileView('editor');
+      requestAnimationFrame(() => titleInputRef.current?.focus());
       return;
     }
 
-    if (!token) return;
+    if (!token || creating) return;
+    setCreating(true);
     if (shouldAutoFlushOnTransition(mode, autoSave, selectedId, dirtyIdsRef.current)) {
       void flushSave(selectedId);
     }
     setGlobalError('');
     try {
-      const note = await createNote(token);
+      const created = await createNote(token);
+      if (revision !== sessionRevision.current) return;
+      const note = { ...created, title: '' };
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
       setIsLocalPreviewActive(false);
       setIsViewOnly(false);
       setSaveState('saved');
       setMobileView('editor');
+      requestAnimationFrame(() => titleInputRef.current?.focus());
     } catch (cause) {
-      setGlobalError(handleApiFailure(cause, 'Unable to create a note.'));
+      if (revision === sessionRevision.current) setGlobalError(handleApiFailure(cause, 'Unable to create a note.'));
+    } finally {
+      if (revision === sessionRevision.current) setCreating(false);
     }
+  }
+
+  function requestCloudLock() {
+    if (collectCloudDrafts().length) { setLockPending(true); return; }
+    setStartAtCloud(false);
+    setExitMessage('');
+    endSession();
+  }
+
+  async function reloadCloudVersion() {
+    if (!token || !selectedId || !window.confirm('Replace this draft with the saved cloud version?')) return;
+    const id = selectedId;
+    try {
+      const stored = (await listNotes(token)).find(note => note.id === id);
+      if (!stored) throw new Error('The cloud version is unavailable. Export your draft.');
+      if (revision !== sessionRevision.current) return;
+      setNotes(current => current.map(note => note.id === id ? stored : note));
+      dirtyIdsRef.current.delete(id);
+      if (selectedIdRef.current === id) { setSaveState('saved'); setGlobalError(''); }
+    } catch (cause) {
+      if (revision === sessionRevision.current) setGlobalError(handleApiFailure(cause, 'Could not reload the cloud version.'));
+    }
+  }
+
+  async function prepareShare(id: string) {
+    await flushSave(id);
+    if (sessionRevision.current !== revision || modeRef.current !== 'online' || dirtyIdsRef.current.has(id) || inFlightRef.current.has(id))
+      throw new Error('Save the latest changes before sharing this note.');
   }
 
   async function removeSelected() {
@@ -744,27 +691,21 @@ export default function App() {
     if (!token) return;
     try {
       await deleteNote(token, selectedNote.id);
+      if (revision !== sessionRevision.current) return;
       dirtyIdsRef.current.delete(selectedNote.id);
-      const remaining = notes.filter((note) => note.id !== selectedNote.id);
+      const remaining = notesRef.current.filter((note) => note.id !== selectedNote.id);
       const nextSelectedId = remaining[0]?.id ?? null;
       setNotes(remaining);
       setSelectedId(nextSelectedId);
       setSaveState(resolveNoteSaveState('online', nextSelectedId, dirtyIdsRef.current));
       setMobileView(remaining.length ? 'editor' : 'notes');
     } catch (cause) {
-      setGlobalError(handleApiFailure(cause, 'Unable to delete the note.'));
+      if (revision === sessionRevision.current) setGlobalError(handleApiFailure(cause, 'Unable to delete the note.'));
     }
   }
 
   function downloadMarkdown(title: string, content: string) {
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    const filename = title.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'note';
-    anchor.href = url;
-    anchor.download = `${filename}.md`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    exportDraft({ id: 'download', name: (title.trim() || 'note') + '.md', content });
   }
 
   function downloadSelected() {
@@ -784,9 +725,10 @@ export default function App() {
       return;
     }
 
+    const importMode = modeRef.current;
     const reader = new FileReader();
     reader.addEventListener('load', () => {
-      if (modeRef.current === 'locked' || typeof reader.result !== 'string') return;
+      if (sessionRevision.current !== revision || modeRef.current !== importMode || typeof reader.result !== 'string') return;
       const postcheck = validateMarkdownFile(file, reader.result);
       if (!postcheck.valid) {
         setGlobalError(postcheck.error);
@@ -830,7 +772,7 @@ export default function App() {
       setMobileView('preview');
     });
     reader.addEventListener('error', () => {
-      if (modeRef.current === 'locked') return;
+      if (sessionRevision.current !== revision) return;
       setGlobalError('Unable to read the selected Markdown file.');
     });
     reader.readAsText(file);
@@ -879,6 +821,7 @@ export default function App() {
   }
 
   function closeLocalPreview() {
+    if (localPreview && !window.confirm('Discard this local preview?')) return;
     setLocalPreview(null);
     setIsLocalPreviewActive(false);
     setMobileView(selectedNote ? (isViewOnly ? 'preview' : 'editor') : 'notes');
@@ -901,6 +844,7 @@ export default function App() {
     if (!token) return;
     if (shouldAutoFlushOnTransition(mode, autoSave, selectedId, dirtyIdsRef.current)) {
       await flushSave(selectedId);
+      if (revision !== sessionRevision.current) return;
     }
 
     setSavingLocalPreview(true);
@@ -911,18 +855,18 @@ export default function App() {
         title: localPreview.title,
         content: localPreview.content,
       });
-      if (modeRef.current !== 'online') return;
+      if (revision !== sessionRevision.current) return;
       setNotes((current) => [saved, ...current]);
       setSelectedId(saved.id);
       resetViewAndPreviewState();
       setSaveState('saved');
       setMobileView('editor');
     } catch (cause) {
-      if (modeRef.current !== 'online') return;
+      if (revision !== sessionRevision.current) return;
       setSaveState('error');
       setGlobalError(handleApiFailure(cause, 'Unable to save imported Markdown as a new note.'));
     } finally {
-      if (modeRef.current === 'online') {
+      if (revision === sessionRevision.current) {
         setSavingLocalPreview(false);
       }
     }
@@ -934,30 +878,31 @@ export default function App() {
     if (!window.confirm(`Overwrite “${targetTitle}” with “${localPreview.fileName}”?`)) return;
 
     const patch = buildOverwriteNotePatch(selectedNote, localPreview);
-    const now = Date.now();
-    const updatedNote: Note = {
-      ...selectedNote,
-      ...patch,
-      updatedAt: now,
-    };
-
-    setNotes((current) =>
-      current.map((note) => (note.id === selectedNote.id ? updatedNote : note)),
-    );
-    notesRef.current = notesRef.current.map((note) =>
-      note.id === selectedNote.id ? updatedNote : note,
-    );
-    resetViewAndPreviewState();
+    if (!token || inFlightRef.current.has(selectedNote.id)) return;
+    clearSaveTimer();
+    inFlightRef.current.add(selectedNote.id);
+    setSavingLocalPreview(true);
     setGlobalError('');
-    setMobileView('editor');
-
-    if (isOfflineMode) {
-      setSaveState('offline');
-      return;
+    setSaveState('saving');
+    try {
+      const saved = await updateNote(token, { ...selectedNote, ...patch });
+      if (revision !== sessionRevision.current) return;
+      dirtyIdsRef.current.delete(saved.id);
+      setNotes(current => current.map(note => note.id === saved.id ? saved : note));
+      setSelectedId(saved.id);
+      resetViewAndPreviewState();
+      setSaveState('saved');
+      setMobileView('editor');
+    } catch (cause) {
+      if (revision !== sessionRevision.current) return;
+      setSaveState(cause instanceof ApiError && cause.status === 409 ? 'conflict' : 'error');
+      setGlobalError(handleApiFailure(cause, 'Unable to replace the cloud note. Your imported file is still open.'));
+    } finally {
+      if (revision === sessionRevision.current) {
+        inFlightRef.current.delete(selectedNote.id);
+        setSavingLocalPreview(false);
+      }
     }
-
-    dirtyIdsRef.current.add(selectedNote.id);
-    await flushSave(selectedNote.id);
   }
 
   function enableViewOnlyMode() {
@@ -973,6 +918,27 @@ export default function App() {
     setMobileView('editor');
   }
 
+  const recoveryFiles: DraftFile[] = [];
+  if (storageFailed && isOfflineMode) {
+    for (const note of notes) {
+      const previous = lastSaved.current.notes.find(item => item.id === note.id);
+      if (!previous || previous.title !== note.title || previous.content !== note.content)
+        recoveryFiles.push({ id: note.id, name: (note.title || 'Untitled note') + '.md', content: note.content });
+    }
+    if (liveUmlSource !== lastSaved.current.liveUmlSource)
+      recoveryFiles.push({ id: 'plantuml', name: 'diagram.puml', content: liveUmlSource });
+    if (liveMermaidSource !== lastSaved.current.liveMermaidSource)
+      recoveryFiles.push({ id: 'mermaid', name: 'diagram.mmd', content: liveMermaidSource });
+  }
+  const recovery = storageFailed && isOfflineMode ? <DraftRecovery files={recoveryFiles}
+    retry={() => persistOffline(true)} leave={() => exitOffline(true)} /> : null;
+
+  if (mode === 'locked' && expiredDrafts) {
+    const resume = (cloud: boolean) => { setExpiredDrafts(null); setStartAtCloud(cloud); setExitMessage(''); };
+    return <main className="storage-page"><div className="storage-body"><DraftRecovery cloud files={expiredDrafts}
+      login={() => resume(true)} leave={() => resume(false)} /></div></main>;
+  }
+
   if (mode === 'offline' && appView === 'uml') {
     return (
       <Suspense fallback={<WorkspaceLoading label="Loading diagram workspace…" />}>
@@ -985,7 +951,8 @@ export default function App() {
           themePreference={themePreference}
           onThemeChange={setThemePreference}
           onClose={() => setAppView('notes')}
-          onExit={lock}
+          onExit={() => exitOffline()}
+          recovery={recovery}
           canInstall={canInstall}
           onInstall={install}
         />
@@ -996,6 +963,8 @@ export default function App() {
   if (mode === 'locked') {
     return (
       <UnlockScreen
+        message={exitMessage}
+        startAtCloud={startAtCloud}
         onUnlock={performUnlock}
         onOffline={startOfflineMode}
         theme={themePreference}
@@ -1019,10 +988,10 @@ export default function App() {
       />
       <header className="topbar">
         <div className="brand">
-          <span>Y</span>
+          <BrandMark />
           <div className="brand-copy">
             <strong>YONOTE</strong>
-            <small>{isOfflineMode ? 'Private workspace' : 'Cloud workspace'}</small>
+            <small>{isOfflineMode ? 'This browser' : 'Cloud workspace'}</small>
           </div>
         </div>
 
@@ -1037,16 +1006,24 @@ export default function App() {
           )}
         </div>
 
+        <div className="topbar-actions">
+          {canInstall && <button className="ghost-button quiet" type="button" onClick={() => void install()}>Install</button>}
+          <ThemeSelect compact value={themePreference} onChange={setThemePreference} />
+          <button className="ghost-button" type="button" onClick={() => isOfflineMode ? exitOffline() : requestCloudLock()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
+        </div>
+      </header>
+
+      <div className="notes-navigation">
         <nav className="mobile-tabs" aria-label="Note workspace views">
-          <button type="button" aria-current={mobileView === 'notes' ? 'page' : undefined} className={mobileView === 'notes' ? 'active' : ''} onClick={() => setMobileView('notes')}>Notes</button>
+          <button type="button" aria-current={mobileView === 'notes' ? 'page' : undefined} className={mobileView === 'notes' ? 'active' : ''} onClick={() => { setSidebarCollapsed(false); setMobileView('notes'); }}>Notes</button>
           <button type="button" aria-current={mobileView === 'editor' ? 'page' : undefined} className={mobileView === 'editor' ? 'active' : ''} disabled={!selectedNote || Boolean(activeLocalPreview)} onClick={enableEditMode}>Edit</button>
-          <button type="button" aria-current={mobileView === 'preview' ? 'page' : undefined} className={mobileView === 'preview' ? 'active' : ''} disabled={!selectedNote && !activeLocalPreview} onClick={() => setMobileView('preview')}>Preview</button>
+          <button type="button" aria-current={mobileView === 'preview' ? 'page' : undefined} className={mobileView === 'preview' ? 'active' : ''} disabled={!selectedNote && !activeLocalPreview} onClick={enableViewOnlyMode}>Preview</button>
         </nav>
 
-        <div className="topbar-actions">
+        <div className="save-line">
           <SaveControls
             mode={mode}
-            saveState={saveState}
+            saveState={isOfflineMode ? (storageFailed ? 'error' : 'offline') : saveState}
             autoSave={autoSave}
             canManualSave={canManualSaveNote(
               mode,
@@ -1059,25 +1036,30 @@ export default function App() {
               if (selectedId) void flushSave(selectedId);
             }}
           />
-          {canInstall && <button className="ghost-button quiet" type="button" onClick={() => void install()}>Install</button>}
-          <ThemeSelect compact value={themePreference} onChange={setThemePreference} />
-          <button className="ghost-button" type="button" onClick={lock}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
         </div>
-      </header>
-
-      {isOfflineMode && (
-        <div className="offline-banner">
-          <AppIcon name="offline" />
-          <span><strong>Private Offline Mode</strong> · Notes and diagrams are saved locally in this browser. Nothing is sent to D1.</span>
-        </div>
-      )}
-      {globalError && <div className="global-error" role="alert">{globalError}</div>}
+      </div>
+      {lockPending && <div className="draft-recovery" role="region" aria-label="Unsaved changes">
+        <strong>Unsaved changes</strong><p>Save or export your drafts before locking this workspace.</p>
+        <div className="recovery-actions"><button className="ghost-button" onClick={() => setLockPending(false)}>Cancel</button>
+        {collectCloudDrafts().map(file => <button className="ghost-button" key={file.id} onClick={() => exportDraft(file)}>Export Markdown · {file.name}</button>)}
+        <button className="primary-button" disabled={Boolean(localPreview) || saveState === 'saving'} onClick={async () => {
+          for (const id of [...dirtyIdsRef.current]) await flushSave(id);
+          if (sessionRevision.current === revision && !collectCloudDrafts().length) endSession();
+        }}>Save and lock</button>
+        <button className="ghost-button danger" onClick={() => { if (window.confirm('Discard changes and lock?')) endSession(); }}>Discard changes</button></div>
+      </div>}
+      {recovery}
+      {globalError && <div className="global-error" role="alert">{globalError}
+        {saveState === 'conflict' && !isOfflineMode && <div className="recovery-actions">
+          <button className="ghost-button" onClick={downloadSelected}>Export Markdown</button>
+          <button className="ghost-button" onClick={reloadCloudVersion}>Reload cloud version</button></div>}
+      </div>}
 
       <div
         id="workspace-content"
         tabIndex={-1}
         ref={workspaceRef}
-        className={`workspace ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${effectiveViewOnly ? 'view-only-mode' : ''} ${isDraggingFile ? 'is-dragging-file' : ''}`}
+        className={`workspace ${!selectedNote && !activeLocalPreview ? 'no-selection' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${effectiveViewOnly ? 'view-only-mode' : ''} ${isDraggingFile ? 'is-dragging-file' : ''}`}
         onDragEnter={handleWorkspaceDragEnter}
         onDragOver={handleWorkspaceDragOver}
         onDragLeave={handleWorkspaceDragLeave}
@@ -1107,7 +1089,6 @@ export default function App() {
           <div className="sidebar-heading">
             <div className="sidebar-heading-title-row">
               <div className="sidebar-heading-title">
-                <span className="section-label">Workspace</span>
                 <strong>Notes</strong>
               </div>
               <div className="sidebar-heading-meta">
@@ -1124,6 +1105,7 @@ export default function App() {
               </div>
             </div>
             <div className="sidebar-heading-actions">
+              <button className="primary-button compact button-with-icon sidebar-new-button" type="button" disabled={creating} onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
               <button
                 className="ghost-button compact button-with-icon sidebar-import-button"
                 type="button"
@@ -1136,9 +1118,9 @@ export default function App() {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <AppIcon name="upload" />
-                <span>Import</span>
+                <span>Import Markdown</span>
               </button>
-              <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
+
             </div>
           </div>
 
@@ -1177,7 +1159,7 @@ export default function App() {
                     <span className="local-preview-badge">Local · View only</span>
                   </div>
                   <p>{formatNoteSnippet(localPreview.content, 'Empty Markdown file')}</p>
-                  <span className="local-preview-meta">{localPreview.fileName} · Not saved to DB</span>
+                  <span className="local-preview-meta">{localPreview.fileName} · Not saved to cloud</span>
                 </button>
                 <button
                   type="button"
@@ -1194,9 +1176,9 @@ export default function App() {
             {!loading && filteredNotes.length === 0 && !localPreview && (
               <div className="empty-state">
                 <span className="empty-state-icon" aria-hidden="true"><AppIcon name="file" /></span>
-                <strong>{notes.length ? 'No results' : 'No notes yet'}</strong>
-                <p>{notes.length ? 'Try a different search term.' : 'Create your first note to begin.'}</p>
-                {!notes.length && <button className="ghost-button" type="button" onClick={() => void addNote()}>Create note</button>}
+                <strong>{notes.length ? 'No matching notes' : 'No notes yet'}</strong>
+                <p>{notes.length ? 'Try a different search term.' : 'Create a note or import Markdown.'}</p>
+                {!notes.length && <button className="ghost-button" type="button" disabled={creating} onClick={() => void addNote()}>Create note</button>}
               </div>
             )}
             {filteredNotes.map((note) => {
@@ -1224,14 +1206,16 @@ export default function App() {
         <section className={`editor-panel ${mobileView === 'editor' && !effectiveViewOnly ? 'mobile-active' : ''}`} aria-label="Markdown editor">
           {selectedNote ? (
             <>
-              <div className="document-toolbar">
+              <div className="document-toolbar edit-toolbar">
+                <h2>Edit</h2>
                 <div className="document-title-field">
-                  <label className="section-label" htmlFor="note-title-input">Note title</label>
+                  <label className="section-label" htmlFor="note-title-input">Title</label>
                   <span className="title-input-wrap">
                     <input
                       id="note-title-input"
                       ref={titleInputRef}
                       className="title-input"
+                      placeholder="Untitled note"
                       value={selectedNote.title}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => editSelected({ title: event.target.value })}
                       aria-label="Note title"
@@ -1262,21 +1246,32 @@ export default function App() {
                     title="Switch to view-only preview mode"
                     onClick={enableViewOnlyMode}
                   >
-                    <AppIcon name="eye" />View only
-                  </button>
-                  <button className="icon-button button-with-icon" type="button" title={selectedNote.isPinned ? 'Unpin note' : 'Pin note'} onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}>
-                    <AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin' : 'Pin'}
+                    Preview
                   </button>
                   {!isOfflineMode && token && (
                     <ShareButton
                       key={selectedNote.id}
                       token={token}
                       note={selectedNote}
-                      onBeforeOpen={() => flushSave(selectedNote.id)}
+                      onBeforeOpen={() => prepareShare(selectedNote.id)}
+                      onFailure={handleApiFailure}
                     />
                   )}
+                  <details className="note-more" onKeyDown={event => {
+                    if (event.key === 'Escape') {
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector('summary')?.focus();
+                    }
+                  }}>
+                    <summary className="ghost-button">More</summary>
+                    <div className="note-menu" onClick={event => { event.currentTarget.closest('details')!.open = false; }}>
+                  <button className="icon-button button-with-icon" type="button" title={selectedNote.isPinned ? 'Unpin note' : 'Pin note'} onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}>
+                    <AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin' : 'Pin'}
+                  </button>
                   <button className="icon-button button-with-icon" type="button" title="Export Markdown" onClick={downloadSelected}><AppIcon name="download" />Export</button>
                   <button className="icon-button danger button-with-icon" type="button" title="Delete note" onClick={() => void removeSelected()}><AppIcon name="trash" />Delete</button>
+                    </div>
+                  </details>
                 </div>
               </div>
               <div className="panel-heading editor-heading">
@@ -1298,7 +1293,7 @@ export default function App() {
               <span className="empty-workspace-icon" aria-hidden="true"><AppIcon name="sparkles" /></span>
               <h2>No note selected</h2>
               <p>Create a note or choose one from the sidebar.</p>
-              <button className="primary-button" type="button" onClick={() => void addNote()}>Create note</button>
+              <button className="primary-button" type="button" disabled={creating} onClick={() => void addNote()}>Create note</button>
             </div>
           )}
         </section>
@@ -1325,7 +1320,7 @@ export default function App() {
           {activeLocalPreview ? (
             <div className="document-toolbar view-only-toolbar local-preview-toolbar">
               <div className="document-title-field">
-                <span className="section-label">Local Markdown preview · View only (not saved to DB)</span>
+                <span className="section-label">Local Markdown preview · Not saved to cloud</span>
                 <div className="view-only-title-row">
                   <strong className="view-only-title">{activeLocalPreview.title}</strong>
                   <span className="view-only-pill" title={activeLocalPreview.fileName}>
@@ -1356,7 +1351,7 @@ export default function App() {
                   <button
                     className="icon-button button-with-icon"
                     type="button"
-                    disabled={savingLocalPreview}
+                    disabled={savingLocalPreview || inFlightRef.current.has(selectedNote.id)}
                     title={`Overwrite “${selectedNote.title || 'Untitled note'}” with “${activeLocalPreview.fileName}”`}
                     onClick={() => void overwriteSelectedWithLocalPreview()}
                   >
@@ -1389,6 +1384,7 @@ export default function App() {
                   <span className="section-label">Note title · View only</span>
                   <div className="view-only-title-row">
                     <strong className="view-only-title">{selectedNote.title || 'Untitled note'}</strong>
+                    <time dateTime={new Date(selectedNote.updatedAt).toISOString()}>{formatDate(selectedNote.updatedAt)}</time>
                     <span className="view-only-pill">
                       <AppIcon name="eye" /> View only
                     </span>
@@ -1408,7 +1404,8 @@ export default function App() {
                       key={selectedNote.id}
                       token={token}
                       note={selectedNote}
-                      onBeforeOpen={() => flushSave(selectedNote.id)}
+                      onBeforeOpen={() => prepareShare(selectedNote.id)}
+                      onFailure={handleApiFailure}
                     />
                   )}
                   <button
@@ -1423,6 +1420,7 @@ export default function App() {
               </div>
             )
           )}
+          {!effectiveViewOnly && selectedNote && <div className="reading-title"><small>Live preview</small><h2>{selectedNote.title || 'Untitled note'}</h2></div>}
           <div className="panel-heading preview-heading">
             <strong>{effectiveViewOnly ? 'View-only Preview' : 'Preview'}</strong>
             <span>

@@ -79,11 +79,11 @@ export function saveLabel(state: SaveState): string {
     case 'saving':
       return 'Saving…';
     case 'saved':
-      return 'Saved';
+      return 'Saved to cloud.';
     case 'unsaved':
       return 'Unsaved';
     case 'offline':
-      return 'Saved locally';
+      return 'Saved in this browser.';
     case 'conflict':
       return 'Conflict — reload required';
     case 'error':

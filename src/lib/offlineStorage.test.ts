@@ -142,3 +142,10 @@ test('parseOfflineWorkspaceState recovers gracefully from corrupted JSON or miss
   assert.equal(mismatchedSelection.selectedId, 'valid-1');
   assert.equal(mismatchedSelection.isViewOnly, true);
 });
+
+test('reload keeps the notes list open when no note was selected', () => {
+  const previous = createDefaultOfflineWorkspaceState(1700000000000, 'existing-note');
+  const parsed = parseOfflineWorkspaceState(JSON.stringify({ ...previous, isActive: true, selectedId: null }));
+  assert.equal(parsed.selectedId, null);
+  assert.equal(parsed.notes[0]?.id, 'existing-note');
+});

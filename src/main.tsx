@@ -4,6 +4,7 @@ import { getDiagramTheme, getThemeColor, isThemePreference, resolveTheme } from 
 import './styles.css';
 import './share.css';
 import './resizable-layout.css';
+import './design-v1.css';
 
 // Apply the saved appearance before React mounts to avoid a light/dark flash.
 try {

@@ -1,3 +1,4 @@
+import { BrandMark } from './BrandMark';
 import { useEffect, useState } from 'react';
 import { ApiError, getSharedNote } from '../lib/api';
 import type { SharedNote } from '../lib/api';
@@ -45,6 +46,8 @@ function useSharedTheme() {
 export function SharedNotePage({ shareId }: { shareId: string }) {
   const [note, setNote] = useState<SharedNote | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [canRetry, setCanRetry] = useState(false);
   const [error, setError] = useState('');
   const { preference, diagramTheme, setPreference } = useSharedTheme();
 
@@ -76,6 +79,7 @@ export function SharedNotePage({ shareId }: { shareId: string }) {
       })
       .catch((cause) => {
         if (cancelled) return;
+        setCanRetry(!(cause instanceof ApiError && cause.status === 404));
         setError(
           cause instanceof ApiError && cause.status === 404
             ? 'This share link is invalid or has been revoked.'
@@ -91,13 +95,13 @@ export function SharedNotePage({ shareId }: { shareId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [shareId]);
+  }, [shareId, attempt]);
 
   return (
     <main className="shared-note-page">
       <header className="shared-note-header">
         <a className="brand shared-note-brand" href="/" aria-label="Open YONOTE">
-          <span>Y</span>
+          <BrandMark />
           <div>
             <strong>YONOTE</strong>
             <small>Shared note</small>
@@ -122,6 +126,7 @@ export function SharedNotePage({ shareId }: { shareId: string }) {
             <span className="empty-workspace-icon" aria-hidden="true">◇</span>
             <h1>Shared note unavailable</h1>
             <p>{error}</p>
+            {canRetry && <button className="ghost-button" onClick={() => setAttempt(n => n + 1)}>Retry</button>}
             <a className="primary-button shared-home-link" href="/">Go to YONOTE</a>
           </div>
         )}

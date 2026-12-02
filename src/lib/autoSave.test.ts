@@ -75,5 +75,5 @@ test('resolveNoteSaveState and canManualSaveNote reflect dirty and unsaved state
   assert.equal(canManualSaveNote('online', true, true, 'unsaved'), false);
   assert.equal(canManualSaveNote('offline', true, false, 'unsaved'), false);
   assert.equal( saveLabel('unsaved'), 'Unsaved');
-  assert.equal(saveLabel('saved'), 'Saved');
+  assert.equal(saveLabel('saved'), 'Saved to cloud.');
 });

@@ -34,7 +34,7 @@ export function getDiagramTheme(theme: ResolvedTheme): DiagramTheme {
 export function getThemeColor(theme: ResolvedTheme): string {
   switch (theme) {
     case 'light':
-      return '#f7f9fc';
+      return '#eff1f5';
     case 'sepia':
       return '#f4eddf';
     case 'midnight':
@@ -42,6 +42,6 @@ export function getThemeColor(theme: ResolvedTheme): string {
     case 'forest':
       return '#0b1713';
     default:
-      return '#0d1117';
+      return '#0e1016';
   }
 }

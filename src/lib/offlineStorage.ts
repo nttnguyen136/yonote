@@ -164,7 +164,7 @@ export function parseOfflineWorkspaceState(
       notes.some((note) => note.id === record.selectedId);
     const selectedId = hasMatchingSelected
       ? (record.selectedId as string)
-      : (notes[0]?.id ?? null);
+      : (record.selectedId === null ? null : notes[0]?.id ?? null);
 
     return {
       isActive: record.isActive === true,

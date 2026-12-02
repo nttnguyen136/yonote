@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img">
+  <title>YONOTE · Ngòi bút</title>
+  <path id="chassis" fill="#596478" d="M60 22H40L22 40V69Q22 86 39 86H68Q86 86 86 68V47H77L73 51V68Q73 74 67 74H40Q34 74 34 68V44L45 33H56L60 29Z"/>
+  <path id="pixel" fill="#6940A3" d="M68 22H86V40H68Z"/>
+  <path id="product-core" fill="#6940A3" fill-rule="evenodd" d="M 39 68 L 43 54 L 61 37 L 72 48 L 54 65 Z"/>
+</svg>
