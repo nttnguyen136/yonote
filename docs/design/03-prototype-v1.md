@@ -97,3 +97,11 @@ Luồng chính: **U01 → U02 → C01 → C02 → C03 → U01 qua Lock**. Token 
 - Kiểm tra tương phản các cặp chữ/màu nền chính đạt từ 5,05:1 và các cặp viền hoặc focus được lấy mẫu đạt từ 4,24:1.
 - Chạy lại phương án A tại 390 px với bộ O-A. Đã kiểm tạo, sửa, Preview, reload, Exit và mở từ danh sách. Đã so nội dung tệp Markdown tải xuống với bản nháp, thử Retry khi storage còn lỗi rồi khi phục hồi, và kiểm nhánh mở lại bản đã lưu trước đó sau khi xuất nháp. Không phát sinh yêu cầu API.
 - Các kết quả trên áp dụng cho export thiết kế và wireframe #13. Kết quả tương tác của Cloud, Public Share, Live Diagram và PWA sẽ được kiểm trên prototype Penpot ở #12/#14.
+
+## Hình tham chiếu cho các trạng thái lưu
+
+Ở C02.saving, nút Saving… bị khóa cho đến khi có kết quả. Với C05.saving, cả hai thao tác ghi vào Cloud đều bị khóa. Export Markdown vẫn dùng được để giữ một bản cục bộ.
+
+| C02 · Lưu ghi chú | C05 · Lưu Markdown đã nhập |
+| --- | --- |
+| ![Nút Saving bị khóa trong Cloud Edit](review-images/03-saving-c02.png) | ![Save as new note và Overwrite selected note bị khóa](review-images/03-saving-c05.png) |

@@ -4,7 +4,7 @@
 
 | Thành phần | Tài liệu |
 | --- | --- |
-| Đầu vào đã duyệt | [Biên bản #13](13-private-notes-v1.md) · [Wireframe A v1](13-private-notes-v1.html#A/unlock), SHA-256 `f1b3443087cd8a48989550bbd73198e502f3fcb51f33bb451e2fb24b5b6cdfc6` |
+| Đầu vào đã duyệt | [Biên bản #13](13-private-notes-v1.md) · [Wireframe A v1 lúc duyệt](https://github.com/nttnguyen136/yonote/blob/56c43abb45a453000fb793d882bbbe097bd899e7/docs/design/13-private-notes-v1.html), SHA-256 `f1b3443087cd8a48989550bbd73198e502f3fcb51f33bb451e2fb24b5b6cdfc6`. [Bản chạy sau hiệu chỉnh](13-private-notes-v1.html#A/unlock) |
 | Danh mục và đặc tả UI | [Tài liệu này](03-penpot-handoff-v1.md) |
 | Dây nối và dữ liệu mẫu | [Kịch bản prototype](03-prototype-v1.md) |
 | Bản export mở độc lập | [Mockup private và wireframe các luồng còn lại](03-boards-v1.html#U01/light/390). Tải HTML, mở trong trình duyệt, chọn mã màn, theme và khổ. URL hash xác định đúng board. Có thể in board đang chọn hoặc lưu PDF từ trình duyệt. |
@@ -84,6 +84,18 @@ Mã giữ ổn định trong tên board Penpot. Dùng tên dạng `O02 · Offlin
 | --- | --- |
 | Người duyệt / ngày / phản hồi | Chủ sản phẩm · 2026-12-02 · “Duyệt” |
 | Phiên bản được duyệt | Đặc tả, kịch bản và mockup tham chiếu Penpot v1 trong bảng thành phần ở đầu tài liệu |
-| SHA-256 · 03-boards-v1.html | `ca591c9498becfd214bee7277ddd5796d737accf76c93c7c873ba0b47d678d0e` |
-| SHA-256 · 03-prototype-v1.md | `5d7e5b575ef8173b826c4a6aae71f49bd7c7159b2160fe0f3dc98992390959c8` |
+| SHA-256 · [03-boards-v1.html lúc duyệt](https://github.com/nttnguyen136/yonote/blob/56c43abb45a453000fb793d882bbbe097bd899e7/docs/design/03-boards-v1.html) | `ca591c9498becfd214bee7277ddd5796d737accf76c93c7c873ba0b47d678d0e` |
+| SHA-256 · [03-prototype-v1.md lúc duyệt](https://github.com/nttnguyen136/yonote/blob/56c43abb45a453000fb793d882bbbe097bd899e7/docs/design/03-prototype-v1.md) | `5d7e5b575ef8173b826c4a6aae71f49bd7c7159b2160fe0f3dc98992390959c8` |
 | Xác minh | Xem phần kiểm chứng trong [kịch bản prototype](03-prototype-v1.md). |
+
+## Bản bàn giao sau rà soát
+
+Danh sách, editor và Live preview ở O02.new và C02.new cùng hiển thị một ghi chú trống. Ở O01.list và C01.list, chọn một ghi chú hoặc tạo mới trước khi dùng Edit/Preview. [Kết quả kiểm tra và ảnh đối chiếu](review-13-03-04.md)
+
+![O02.new desktop với ghi chú mới được chọn, Title trống và Preview trống](review-images/03-new-o02.png)
+
+| Tệp hiện tại | SHA-256 |
+| --- | --- |
+| [13-private-notes-v1.html](13-private-notes-v1.html) | `cd4185aedf37c77895a7400c299f5090399b14e16f5a2e5112961c74808130fd` |
+| [03-boards-v1.html](03-boards-v1.html) | `b3ab45d75b635e3724d830c995bfc1a4fb236d81600624e885086f01a808bcba` |
+| [03-prototype-v1.md](03-prototype-v1.md) | `9d98ef02c602f8d79d50bcbb6c6aa4562e39c18166955cec96c62833199e66fa` |

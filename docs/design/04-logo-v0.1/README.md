@@ -25,3 +25,16 @@
 Ba hình trong `family/` là mẫu đơn sắc dùng để đối chiếu khi duyệt. Bộ logo B được liên kết trong [gói bàn giao Penpot v1 của #3](../03-penpot-handoff-v1.md).
 
 [Ảnh bảng thử trên Chromium trước khi chọn B](comparison.png). Kiểm ngày 02/12/2026 ở viewport 390 và 1280 CSS px. Cả 44 vị trí ảnh tải được, đúng kích thước khai báo và bảng vừa chiều ngang ở cả hai viewport. Đã kiểm kích thước pixel của 28 bản PNG xuất cho hai phương án.
+
+## Đối chiếu favicon bàn giao
+
+Hàng 16 px trong bảng thử sử dụng PNG đã hiệu chỉnh của cả hai phương án. Hàng 32 px sử dụng nguồn mark. Notes, Photo và ShellPilot đứng cạnh hai mẫu YONOTE ở cùng kích thước CSS.
+
+![So sánh hai favicon cuối với Notes, Photo và ShellPilot ở 16 và 32 px](../review-images/04-family.png)
+
+<details>
+<summary>Ảnh bảng thử trước khi duyệt phương án B</summary>
+
+![Bảng thử ban đầu của hai phương án logo](comparison.png)
+
+</details>
