@@ -9,7 +9,8 @@
 | Quyết định | Chọn hình lõi **B · Ngòi bút**. [SVG đơn sắc của phương án B](pen/mark-mono.svg). Chủ sản phẩm đã duyệt tím #6940A3 trên nền sáng và #C4A4FF trên nền tối. |
 | Nguồn khung và ba mẫu đối chứng | [nttng v0.3.0 tại 9c87af4](https://github.com/nttnguyen136/nttng/tree/9c87af4dcccb2f9a7da0c69ee958cd19e829a72c/brand) |
 | Kiểm tra thiết kế đã hoàn tất | Khung và pixel trong ba SVG khớp mẫu nttng v0.3. Màu SVG logo và favicon khớp cặp màu đã duyệt. Kích thước và đối chứng đơn sắc được ghi trong bảng thử. |
-| Hồ sơ bàn giao #12 | Ghi nguồn xác nhận YONOTE được dùng khung nttng v0.3, gắn liên kết phiên bản cùng quyết định duyệt vào #4. |
+| Quyền dùng khung nttng v0.3 | Ngày 02/12/2026, chủ sở hữu nttng xác nhận trong trao đổi bàn giao với Codex. Nguyên văn “Nttng là của tôi, bạn có thể dùng cho yonote”. Phạm vi xác nhận là sử dụng khung trong sản phẩm YONOTE. |
+| Bàn giao cho #12 | Dùng [bộ logo B · Ngòi bút](pen/) theo hướng dẫn chọn biến thể bên dưới. [Quyết định duyệt hình và màu trên #4](https://github.com/nttnguyen136/yonote/issues/4#issuecomment-7339741918) |
 
 **A · Dải đánh dấu** (`bookmark/`) có vết khuyết tam giác ở đáy, phân biệt với trang giấy có hai dòng của Notes. **B · Ngòi bút** (`pen/`) có trục chéo và đầu nhọn ở góc dưới trái. Ở 16 px, đầu bút chỉ còn một vài pixel nên dễ đọc thành một nét chéo. Cả hai dùng tím #6940A3 trên nền sáng và #C4A4FF trên nền tối.
 
