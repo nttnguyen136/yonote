@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YONOTE · Bản xem thiết kế v1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e3e8ec; color: #172131; font: 14px/1.5 Inter, system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; }
+  a { color: inherit; }
+  .viewer { width: min(100% - 32px, 1360px); margin: 24px auto 0; }
+  .viewer h1 { margin: 0; font-size: 22px; }
+  .viewer p { margin: 4px 0 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: end; }
+  .controls label { display: grid; gap: 4px; font-weight: 650; }
+  .controls select, .print { min-height: 44px; border: 1px solid #596478; border-radius: 8px; padding: 6px 10px; background: white; color: inherit; max-width: 100%; }
+  .controls :focus-visible, .viewer a:focus-visible { outline: 2px solid #087369; outline-offset: 2px; }
+  .stage { overflow: auto; padding: 20px 16px 32px; }
+  .board {
+    --canvas:#eff1f5; --surface:#fff; --ink:#0e1016; --muted:#596478; --border:#596478; --line:#d8dee7;
+    --action:#087369; --on-action:#fff; --selected:#d9f1ed; --success:#146345; --warn:#805000; --error:#a22343;
+    width: var(--width); min-height: 640px; margin-inline: auto; background: var(--canvas); color: var(--ink);
+    border-radius: 12px; box-shadow: 0 10px 28px #18253a23; overflow: hidden; container-type: inline-size;
+    font-size: 16px; line-height: 1.5; color-scheme: light;
+  }
+  .board[data-theme="dark"] {
+    --canvas:#0e1016; --surface:#191e29; --ink:#e6eaf2; --muted:#abb6c9; --border:#748198; --line:#333d50;
+    --action:#2dd4bf; --on-action:#0e1016; --selected:#173a39; --success:#8de7b7; --warn:#f7cb7e; --error:#ff9bb2;
+    color-scheme: dark;
+  }
+  .app { --gutter: 16px; --gap: 12px; }
+  .bar { background: var(--surface); padding: 12px var(--gutter); border-bottom: 1px solid var(--line); }
+  .bar-main, .row, .panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bar-main { justify-content: space-between; }
+  .brand { font-size: 16px; font-weight: 750; letter-spacing: .06em; }
+  .context { color: var(--muted); font-size: 12px; }
+  .identity { display: grid; gap: 0; }
+  .workspace-nav { order: 1; flex-basis: 100%; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 0 12px; }
+  .tabs button, .workspace-nav button { min-width: 60px; }
+  .app .tabs button[aria-current], .app .workspace-nav button[aria-current] { background: var(--selected); font-weight: 700; box-shadow: inset 0 -2px var(--action); }
+  .surface { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  .content { padding: 16px var(--gutter) 28px; }
+  .unlock { margin: 12px auto 0; max-width: 960px; }
+  .unlock .intro { margin-bottom: 24px; }
+  .unlock-grid, .work-grid, .story-grid { display: grid; gap: var(--gap); }
+  .choice { display: grid; align-content: start; gap: 12px; padding: 24px; }
+  .choice > button { justify-self: start; }
+  .form { display: grid; gap: 12px; margin: 12px auto 0; max-width: 520px; }
+  .form .key { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .panel-head { justify-content: space-between; margin-bottom: 12px; }
+  .app h2, .app h3, .app h4, .app p, .app pre { margin: 0; }
+  .app h2 { font-size: 28px; line-height: 34px; letter-spacing: -.025em; }
+  .app h3 { font-size: 20px; line-height: 28px; letter-spacing: -.01em; }
+  .app h4 { font-size: 16px; line-height: 24px; }
+  .app .meta { color: var(--muted); font-size: 12px; line-height: 18px; }
+  .app .subtle { color: var(--muted); }
+  .app small { font-size: 12px; }
+  .label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 4px; }
+  .app button, .app input, .app select, .app textarea {
+    min-height: 44px; color: var(--ink); border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    padding: 8px 11px; font-size: 14px; max-width: 100%; min-width: 0;
+  }
+  .app button { font-weight: 650; cursor: default; overflow-wrap: anywhere; }
+  .app button.primary { background: var(--action); border-color: var(--action); color: var(--on-action); }
+  .app button.ghost { border-color: transparent; background: transparent; }
+  .app button.danger { color: var(--error); }
+  .app button:disabled { opacity: .5; }
+  .app :focus-visible, .app .sample-focus { outline: 2px solid var(--action); outline-offset: 2px; }
+  .app input, .app select, .app textarea { width: 100%; }
+  .app input::placeholder, .app textarea::placeholder { color: var(--muted); opacity: 1; }
+  .stack { display: grid; gap: 12px; align-content: start; }
+  .save-line { min-height: 32px; align-items: center; margin-bottom: 8px; }
+  .status { color: var(--muted); font-size: 14px; font-weight: 650; }
+  .status.success { color: var(--success); }
+  .status.error { color: var(--error); }
+  .status.warn { color: var(--warn); }
+  .notice { padding: 12px; border: 1px solid currentColor; border-radius: 8px; background: var(--surface); }
+  .notice p + p, .notice .row { margin-top: 8px; }
+  .note-list { display: grid; gap: 8px; }
+  .app .note { width: 100%; text-align: left; display: grid; gap: 4px; padding: 12px; }
+  .app .note[aria-current] { background: var(--selected); border-left: 4px solid var(--action); }
+  .note small { color: var(--muted); font-weight: 450; }
+  .app textarea, .app pre, .mono { font: 14px/22px "JetBrains Mono", ui-monospace, monospace; }
+  .app textarea { height: 210px; resize: vertical; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .toolbar button { min-width: 44px; padding-inline: 8px; }
+  .reading { min-width: 0; }
+  .reading article { border-top: 1px solid var(--line); padding-top: 16px; max-width: 72ch; overflow-wrap: anywhere; }
+  .reading article ul { padding-left: 24px; }
+  .reading article h3 + p { margin-top: 8px; }
+  .rail, .adjacent, .duplicate { display: none; }
+  .dialog-stage { min-height: 540px; position: relative; display: grid; place-items: center; padding: 16px; isolation: isolate; }
+  .behind { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+  .scrim { position: absolute; inset: 0; z-index: -1; background: #0e101699; }
+  .dialog { width: min(100%, 520px); padding: 20px; }
+  .diagram-canvas { min-height: 230px; display: grid; align-content: center; justify-items: center; gap: 8px; background: var(--canvas); }
+  .diagram-node { border: 1px solid var(--action); border-radius: 8px; padding: 8px 14px; background: var(--selected); }
+  .public { max-width: 820px; margin: auto; }
+  .public .surface { padding: clamp(16px, 4cqw, 32px); }
+  @container (min-width: 600px) {
+    .app { --gutter: 24px; --gap: 16px; }
+    .unlock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .app h2 { font-size: 32px; line-height: 40px; }
+    .diagram-canvas { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; }
+  }
+  @container (min-width: 720px) {
+    .work-grid.notes-grid { grid-template-columns: 240px minmax(0, 1fr); }
+    .rail, .adjacent { display: block; }
+    .workspace-nav { order: 0; flex-basis: auto; }
+  }
+  @container (min-width: 1024px) {
+    .app { --gutter: 32px; --gap: 24px; }
+    .work-grid.notes-grid { grid-template-columns: 264px minmax(0, 1fr); }
+    .story-grid.edit-grid { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); }
+    .story-grid.diagram-grid { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
+    .duplicate { display: block; }
+    .choice { padding: 32px; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: white; }
+    .viewer { width: 100%; margin: 0; }
+    .controls, .viewer p { display: none; }
+    .stage { padding: 8px 0 0; overflow: visible; }
+    .board { box-shadow: none; margin-inline: 0; zoom: 1; print-color-adjust: exact; }
+    .board[data-width="1280"] { zoom: .78; }
+  }
+</style>
+</head>
+<body>
+<header class="viewer">
+  <h1 id="export-title">YONOTE · Bản xem thiết kế v1</h1>
+  <p>Chọn màn và trạng thái để đối chiếu thiết kế. <a href="13-private-notes-v1.html#A/unlock">Thử luồng tương tác #13</a></p>
+  <div class="controls">
+    <label>Màn <select id="screen"></select></label>
+    <label>Trạng thái <select id="state"></select></label>
+    <label>Khổ <select id="width"><option>390</option><option>768</option><option>1280</option></select></label>
+    <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <button class="print" id="print" type="button">In board / PDF</button>
+  </div>
+</header>
+<main class="stage" aria-labelledby="export-title">
+  <div class="board" id="board" lang="en"></div>
+</main>
+<script>
+  const screens = {
+    U01: ['Unlock', 'ready', 'exited'],
+    U02: ['Cloud access', 'ready', 'focus', 'loading', 'invalid', 'network'],
+    O01: ['Offline Notes', 'list', 'empty', 'no-results', 'import-error'],
+    O02: ['Offline Edit', 'saved', 'new', 'saving', 'focus', 'delete'],
+    O03: ['Offline Preview', 'ready'],
+    O04: ['Offline write recovery', 'failed', 'exported', 'retrying', 'exit-blocked', 'diagram'],
+    C01: ['Cloud Notes', 'list', 'empty', 'loading', 'error', 'no-results'],
+    C02: ['Cloud Edit', 'saved', 'new', 'unsaved', 'saving', 'error', 'conflict', 'lock'],
+    C03: ['Cloud Preview', 'ready', 'unsaved'],
+    C04: ['Cloud session ended', 'drafts', 'expired'],
+    C05: ['Local Markdown Preview', 'ready', 'saving', 'overwrite', 'error'],
+    S01: ['Manage public share', 'private', 'active', 'copied', 'loading', 'error', 'revoke'],
+    S02: ['Public Share', 'ready', 'loading', 'unavailable', 'network'],
+    D01: ['Diagram Source', 'mermaid', 'plantuml', 'import-error', 'reset'],
+    D02: ['Diagram Preview', 'ready', 'plantuml', 'loading', 'empty', 'invalid'],
+    W01: ['PWA Install', 'available', 'manual', 'installed'],
+    W02: ['PWA Offline Launch', 'cached', 'uncached'],
+  };
+  const sample = {
+    offline: { title: 'Họp thứ Hai', heading: 'Việc cần làm', lines: ['Chốt phạm vi sprint', 'Gửi bản xem trước'] },
+    cloud: { title: 'Sprint handoff', heading: 'Sprint handoff', text: 'Confirm the review checklist.' },
+    imported: { title: 'review.md', heading: 'Review', text: 'Check links and states.' },
+  };
+  const el = id => document.getElementById(id);
+  const button = (label, style = '', attributes = '') => `<button type="button" class="${style}" ${attributes}>${label}</button>`;
+  const row = (...items) => `<div class="row">${items.join('')}</div>`;
+  const notice = (style, title, text = '', actions = '') => `<div class="notice status ${style}"><p>${title}</p>${text ? `<p>${text}</p>` : ''}${actions}</div>`;
+  const section = (title, body) => `<section class="surface stack"><h3>${title}</h3>${body}</section>`;
+  const nav = (label, items, active, disabled = []) => `<nav class="tabs" aria-label="${label}">${items.map(item => button(item, 'ghost', item === active ? 'aria-current="page"' : disabled.includes(item) ? 'disabled' : '')).join('')}</nav>`;
+  const header = (context = '', end = '', tool = '') => `<header class="bar"><div class="bar-main">
+    <div class="identity"><span class="brand">YONOTE</span>${context ? `<span class="context">${context}</span>` : ''}</div>
+    ${tool ? `<div class="workspace-nav">${row(button('Offline Notes', 'ghost', tool === 'notes' ? 'aria-current="page"' : ''), button('Live Diagram', 'ghost', tool === 'diagram' ? 'aria-current="page"' : ''))}</div>` : ''}
+    ${row(button('Theme', 'ghost'), end)}
+  </div></header>`;
+  const body = html => `<div class="content">${html}</div>`;
+  const shell = (context, end, html, tool) => header(context, end, tool) + body(html);
+
+  function unlock(state, offline = false) {
+    return shell('', button('Install app'), `<section class="unlock"><div class="intro stack">
+      <h2>Choose where to save</h2><p class="subtle">Choose a workspace for your Markdown notes.</p>
+      ${state === 'exited' ? notice('success', 'Your saved notes are still in this browser.') : ''}
+      ${offline ? notice('warn', 'You’re offline.', 'You can open notes saved in this browser.') : ''}
+    </div><div class="unlock-grid">
+      <section class="surface choice"><h3>This browser</h3><p class="subtle">Save notes and diagrams in this browser. No access key needed.</p>${button('Open private notes', 'primary')}</section>
+      <section class="surface choice"><h3>Cloud workspace</h3><p class="subtle">Save notes to the cloud. An access key and internet connection are required.</p>${button('Open cloud notes', '', offline ? 'disabled' : '')}</section>
+    </div></section>`);
+  }
+
+  function access(state) {
+    const loading = state === 'loading';
+    return shell('', '', `<section class="surface form">
+      ${row(button('← Back to storage choices', 'ghost', loading ? 'disabled' : ''))}
+      <h2>Cloud workspace</h2><p class="subtle">Enter your access key to open notes stored in the cloud.</p>
+      <div><label for="key" class="label">Access key</label><div class="key">
+        <input id="key" class="${state === 'focus' ? 'sample-focus' : ''}" type="password" value="${state === 'invalid' ? 'wrong-key' : ['loading', 'network'].includes(state) ? 'demo-key' : ''}" placeholder="Enter access key" readonly>
+        ${button('Show', '', 'aria-label="Show access key"')}
+      </div></div><p class="meta">The key is used for this session only.</p>
+      ${state === 'invalid' ? notice('error', 'Access key is incorrect.', 'Check the key and try again.') : ''}
+      ${state === 'network' ? notice('warn', 'Couldn’t reach the cloud.', 'Check your connection and try again.') : ''}
+      ${button(loading ? 'Opening workspace…' : state === 'network' ? 'Retry' : 'Open cloud notes', 'primary', ['ready', 'focus', 'loading'].includes(state) ? 'disabled' : '')}
+    </section>`);
+  }
+
+  function notesList(cloud, state, selected) {
+    const note = sample[cloud ? 'cloud' : 'offline'];
+    let list = `<div class="note-list">
+      <button class="note" ${selected ? 'aria-current="true"' : ''}><span>${note.title}</span><small>${cloud ? note.text : note.lines[0]}</small></button>
+      <button class="note"><span>${cloud ? 'Diagram notes' : 'Ý tưởng cuối tuần'}</span><small>${cloud ? 'Use the Mermaid flowchart.' : 'Pinned · Vẽ sơ đồ trước khi viết.'}</small></button>
+    </div>`;
+    if (state === 'empty') list = '<p class="subtle">No notes yet. Create a note or import Markdown.</p>';
+    if (state === 'no-results') list = `<p>No matching notes.</p>${row(button('Clear search'))}`;
+    if (state === 'loading') list = notice('', 'Loading notes…');
+    if (state === 'error') list = notice('error', 'Couldn’t load notes.', 'Check your connection.', row(button('Retry', 'primary')));
+    return `<section class="surface stack"><h3>Notes</h3>
+      ${row(button('New note', 'primary'), button('Import Markdown'))}
+      <input aria-label="Search notes" placeholder="Search title or content" value="${state === 'no-results' ? 'không có' : ''}" readonly>
+      ${state === 'import-error' ? notice('error', 'Choose a Markdown or text file.') : ''}${list}
+    </section>`;
+  }
+
+  function readNote(note, cloud, options = {}) {
+    const paragraph = note.lines ? `<ul>${note.lines.map(line => `<li>${line}</li>`).join('')}</ul>` : `<p>${note.text}</p>`;
+    const actions = options.imported
+      ? row(button('Save as new note', 'primary', options.busy ? 'disabled' : ''), button('Overwrite selected note'), button('Export Markdown'), button('Close preview', 'ghost'))
+      : row(button('Edit'), button('Export Markdown'), cloud ? button('Share') : '');
+    return `<section class="surface stack reading">
+      <div class="stack"><p class="meta">${options.public ? 'Read-only shared note' : options.imported ? 'Local Markdown preview · Not saved to cloud' : options.duplicate ? 'Live preview' : 'View only'}</p>
+      <h2>${note.title}</h2><p class="meta">Updated Dec 2, 2026 · 09:10</p></div>
+      ${options.public || options.duplicate ? '' : actions}
+      <article><h3>${note.heading}</h3>${paragraph}</article>
+    </section>`;
+  }
+
+  function noteEditor(note, cloud, state) {
+    const isNew = state === 'new';
+    const markdown = note.lines ? note.lines.map(line => '- ' + line).join('\n') : note.text;
+    return `<section class="surface stack">
+      <div class="panel-head"><h3>Edit</h3>${row(button('Preview'), cloud ? button('Share') : '', button('More'))}</div>
+      <div><label for="note-title" class="label">Title</label><input id="note-title" class="${state === 'focus' ? 'sample-focus' : ''}" value="${isNew ? '' : note.title}" placeholder="Untitled note" readonly></div>
+      <div><label for="markdown" class="label">Markdown</label>
+        <div class="toolbar" aria-label="Markdown formatting">${button('H', 'ghost', 'aria-label="Heading" title="Heading"')}${button('B', 'ghost', 'aria-label="Bold" title="Bold"')}${button('&lt;/&gt;', 'ghost', 'aria-label="Code" title="Code"')}</div>
+        <textarea id="markdown" placeholder="# My first note" readonly>${isNew ? '' : `# ${note.heading}\n\n${markdown}`}</textarea>
+      </div>
+    </section>`;
+  }
+
+  function noteWorkspace(cloud, screen, state) {
+    const list = screen.endsWith('01');
+    const edit = screen.endsWith('02') || screen === 'O04';
+    const imported = screen === 'C05';
+    const failed = screen === 'O04';
+    const note = sample[imported ? 'imported' : cloud ? 'cloud' : 'offline'];
+    const displayNote = failed ? { ...note, lines: [...note.lines, 'Kiểm tra bản tải xuống'] } : note;
+    const saved = cloud ? 'Saved to cloud.' : 'Saved in this browser.';
+    const status = ['retrying', 'saving'].includes(state) ? 'Saving…'
+      : failed ? 'Changes haven’t been saved.'
+      : ['unsaved', 'error', 'conflict', 'lock'].includes(state) ? 'Unsaved changes' : saved;
+    const statusClass = status === saved ? 'success' : failed ? 'error' : '';
+    const listState = list ? state : 'list';
+    let alert = '';
+    if (failed) alert = notice('error', state === 'exit-blocked' ? 'Couldn’t exit safely.' : 'Couldn’t save in this browser.',
+      state === 'exported' ? 'Markdown download started. Your changes are still unsaved.' :
+        state === 'exit-blocked' ? 'Retry or keep this tab open.' : 'Your draft is still in this tab.',
+      row(button(state === 'retrying' ? 'Retrying…' : 'Retry', 'primary', state === 'retrying' ? 'disabled' : ''), button('Export Markdown'),
+        ['exported', 'exit-blocked'].includes(state) ? button('Exit with previous saved version', 'danger') : ''));
+    if (edit && cloud && state === 'error') alert = notice('error', 'Couldn’t save to the cloud.', 'Your edits are still here.', row(button('Retry', 'primary'), button('Export Markdown')));
+    if (edit && cloud && state === 'conflict') alert = notice('warn', 'A newer version is saved in the cloud.', 'Export your edits before reloading the cloud version.', row(button('Export Markdown'), button('Reload cloud version')));
+    if (imported && state === 'error') alert = notice('error', 'Couldn’t save the imported note.', 'Your preview is still here.', row(button('Retry', 'primary')));
+    if (imported && state === 'saving') alert = notice('', 'Saving imported note…');
+    const work = `<div class="work-grid notes-grid">
+      ${list ? notesList(cloud, listState, false) : `<div class="rail">${notesList(cloud, 'list', true)}</div>`}
+      ${list ? `<div class="adjacent">${section('Select a note', '<p class="subtle">Choose a note from the list or create one.</p>')}</div>`
+          : edit ? `<div class="story-grid edit-grid">${noteEditor(displayNote, cloud, state)}<div class="duplicate">${readNote(displayNote, cloud, { duplicate: true })}</div></div>`
+          : readNote(displayNote, cloud, { imported, busy: state === 'saving' }) }
+    </div>`;
+    const empty = list && ['empty', 'loading', 'error'].includes(state);
+    const saveControls = row(!imported && (!list || state === 'list') ? `<span class="status ${statusClass}">${status}</span>` : '',
+      cloud && !imported ? button(state === 'saving' ? 'Saving…' : 'Save', '', status === saved || list ? 'disabled' : '') : '',
+      cloud && !imported ? button('Auto-save: ' + (state === 'unsaved' ? 'Off' : 'On'), 'ghost') : '');
+    return shell(cloud ? 'Cloud Notes · Cloud workspace' : 'Private Offline Mode · This browser',
+      button(cloud ? 'Lock' : 'Exit'), `${nav('Note views', ['Notes', 'Edit', 'Preview'], list ? 'Notes' : edit ? 'Edit' : 'Preview', empty ? ['Edit', 'Preview'] : imported ? ['Edit'] : '')}
+      <div class="stack"><div class="save-line">${saveControls}</div>${alert}${work}</div>`, cloud ? '' : 'notes');
+  }
+
+  function modal(behind, title, inner) {
+    return `<div class="dialog-stage"><div class="behind" inert>${behind}</div><div class="scrim"></div>
+      <section class="surface dialog stack" aria-label="${title}">
+        <div class="panel-head"><h3>${title}</h3>${button('Close', 'ghost')}</div>${inner}
+      </section></div>`;
+  }
+
+  function confirm(behind, title, text, action) {
+    return modal(behind, title, `<p>${text}</p>${row(button('Cancel', 'sample-focus'), button(action, 'danger'))}`);
+  }
+
+  function expiry(state) {
+    return shell('', '', `<section class="surface form">
+      <h2>Session expired</h2><p class="subtle">Enter your access key again to open Cloud Notes.</p>
+      ${state === 'drafts' ? notice('warn', '2 drafts are still in this tab.', 'Export them before opening a new session.') + `
+        <div class="stack"><div class="panel-head"><strong>Sprint handoff</strong>${button('Export Markdown')}</div>
+        <div class="panel-head"><strong>Diagram notes</strong>${button('Export Markdown')}</div></div>` : ''}
+      ${row(button('Enter access key again', 'primary'), button('Back to storage choices', 'ghost'))}
+    </section>`);
+  }
+
+  function shareSettings(state) {
+    const active = ['active', 'copied', 'revoke'].includes(state);
+    const underlay = noteWorkspace(true, 'C03', 'ready');
+    const panel = modal(underlay, 'Share “Sprint handoff”',
+      '<p>Anyone with the link can read the latest saved version.</p>' +
+      (state === 'loading' ? notice('', 'Loading sharing settings…') : state === 'error'
+        ? notice('error', 'Couldn’t prepare sharing.', 'Save your changes, then try again.', row(button('Back to note', 'primary')))
+        : active ? `<div><label class="label" for="share-link">Public link</label>
+            <input id="share-link" value="https://yonote.example/share/AbCdEfGhIjKlMnOpQrStUvWxYz012345" readonly></div>
+            ${state === 'copied' ? '<p class="status success">Link copied</p>' : ''}
+            ${row(button('Copy link', 'primary'), button('Revoke link', 'danger'))}`
+          : `<p class="status">This note is private.</p>${row(button('Create public link', 'primary'))}`));
+    return state === 'revoke' ? confirm(underlay, 'Revoke this public link?',
+      'Anyone using it will lose access immediately.', 'Revoke link') : panel;
+  }
+
+  function publicShare(state) {
+    const message = state === 'loading' ? notice('', 'Loading shared note…')
+      : state === 'network' ? section('Couldn’t load shared note', '<p>Check your connection and try again.</p>' + row(button('Retry', 'primary')))
+      : section('Shared note unavailable', '<p>This link is invalid or has been revoked.</p>' + row(button('Open YONOTE', 'primary')));
+    return shell('Shared note', button('Open YONOTE'), `<div class="public">
+      ${state === 'ready' ? readNote(sample.cloud, true, { public: true }) : message}
+    </div>`);
+  }
+
+  function diagram(screen, state, writeError = false) {
+    const preview = screen === 'D02';
+    const plant = state === 'plantuml';
+    const language = plant ? 'PlantUML' : 'Mermaid';
+    const source = plant ? '@startuml\nAlice -> Bob: Review\n@enduml'
+      : state === 'invalid' ? 'flowchart LR\n  Draft --> [' : 'flowchart LR\n  Draft --> Review\n  Review --> Done';
+    const editor = `<section class="surface stack">
+      <h3>Source</h3><div><label for="diagram-file" class="label">File name</label>
+      <input id="diagram-file" value="${plant ? 'review.puml' : 'flowchart.mmd'}" readonly></div>
+      <div><label for="template" class="label">Template</label>
+      <select id="template"><option>${plant ? 'Sequence diagram' : 'Flowchart'}</option></select></div>
+      <div><label for="source" class="label">${language} source</label>
+      <textarea id="source" readonly>${state === 'empty' ? '' : source}</textarea></div>
+      ${row(button('Preview', 'primary'), button('More'))}
+    </section>`;
+    const usable = !['invalid', 'empty', 'loading'].includes(state);
+    const drawing = plant
+      ? '<span class="diagram-node">Alice</span><span>→ Review →</span><span class="diagram-node">Bob</span>'
+      : '<span class="diagram-node">Draft</span><span aria-hidden="true">→</span><span class="diagram-node">Review</span><span aria-hidden="true">→</span><span class="diagram-node">Done</span>';
+    const output = `<section class="surface stack">
+      <div class="panel-head"><h3>Preview</h3><span class="meta">${language}</span></div>
+      ${state === 'invalid' ? notice('error', 'Diagram syntax error.', 'Check line 2 near “[”.', row(button('Back to source', 'primary')))
+        : state === 'empty' ? notice('', 'Add diagram source.', '', row(button('Back to source', 'primary')))
+        : state === 'loading' ? notice('', 'Rendering diagram…')
+        : '<div class="surface diagram-canvas">' + drawing + '</div>'}
+      ${row(button('Zoom out', '', usable ? '' : 'disabled'), button('Zoom in', '', usable ? '' : 'disabled'), button('Reset zoom', 'ghost', usable ? '' : 'disabled'))}
+      ${row(button('Export SVG', 'primary', usable ? '' : 'disabled'), button('Copy SVG', '', usable ? '' : 'disabled'))}
+    </section>`;
+    return shell('Private Offline Mode · This browser', button('Exit'), `
+      ${nav('Diagram language', ['PlantUML', 'Mermaid'], language)}
+      ${nav('Diagram view', ['Source', 'Preview'], preview ? 'Preview' : 'Source')}
+      <div class="stack">
+        ${writeError ? notice('error', 'Couldn’t save diagram source in this browser.', 'Your edits are still in this tab.',
+          row(button('Retry', 'primary'), button('Download source'))) : ''}
+        ${state === 'import-error' ? notice('error', 'Couldn’t import this file.', 'Choose a diagram source file.', row(button('Import file'))) : ''}
+        <div class="story-grid diagram-grid">${preview ? '<div class="duplicate">' + editor + '</div>' + output : editor + '<div class="duplicate">' + output + '</div>'}</div>
+      </div>`, 'diagram');
+  }
+
+  function install(state) {
+    if (state === 'available') {
+      return modal(unlock('ready'), 'Install YONOTE?', '<p>Add YONOTE to your device.</p>' +
+        row(button('Cancel'), button('Install', 'primary')));
+    }
+    if (state === 'manual') {
+      return modal(unlock('ready'), 'Install YONOTE', '<p>Open your browser menu and choose Install app or Add to Home Screen, if available.</p>' +
+        row(button('Continue in browser', 'primary')));
+    }
+    return shell('', '', section('App installed', '<p>Open YONOTE from your device to start.</p>' +
+      row(button('Open app', 'primary'))));
+  }
+
+  const renderers = {
+    U01: unlock,
+    U02: access,
+    O01: state => noteWorkspace(false, 'O01', state),
+    O02: state => state === 'delete'
+      ? confirm(noteWorkspace(false, 'O02', 'saved'), 'Delete note?', 'Delete “Họp thứ Hai”?', 'Delete note')
+      : noteWorkspace(false, 'O02', state),
+    O03: state => noteWorkspace(false, 'O03', state),
+    O04: state => state === 'diagram' ? diagram('D01', 'mermaid', true) : noteWorkspace(false, 'O04', state),
+    C01: state => noteWorkspace(true, 'C01', state),
+    C02: state => state === 'lock' ? modal(noteWorkspace(true, 'C02', 'unsaved'), 'Lock with unsaved changes?',
+      '<p>Save to the cloud or export your draft before locking.</p>' +
+      row(button('Cancel', 'sample-focus'), button('Save and lock', 'primary'), button('Export Markdown'), button('Discard changes', 'danger')))
+      : noteWorkspace(true, 'C02', state),
+    C03: state => noteWorkspace(true, 'C03', state),
+    C04: expiry,
+    C05: state => state === 'overwrite' ? confirm(noteWorkspace(true, 'C05', 'ready'), 'Overwrite selected note?',
+      'Replace the Markdown in “Sprint handoff” with the imported file?', 'Overwrite note')
+      : noteWorkspace(true, 'C05', state),
+    S01: shareSettings,
+    S02: publicShare,
+    D01: state => state === 'reset' ? confirm(diagram('D01', 'mermaid'), 'Reset source?',
+      'Replace the current source with the default diagram?', 'Reset source') : diagram('D01', state),
+    D02: state => diagram('D02', state),
+    W01: install,
+    W02: state => state === 'cached' ? unlock('ready', true)
+      : body(section('You’re offline', '<p>This browser hasn’t saved the app shell. Reconnect and open YONOTE again.</p>' + row(button('Reload')))),
+  };
+
+  const screen = el('screen');
+  const state = el('state');
+  const width = el('width');
+  const theme = el('theme');
+  const board = el('board');
+
+  for (const [id, [name]] of Object.entries(screens)) screen.add(new Option(id + ' · ' + name, id));
+
+  function selectState(value) {
+    const states = screens[screen.value].slice(1);
+    state.replaceChildren(...states.map(item => new Option(item, item)));
+    state.value = states.includes(value) ? value : states[0];
+  }
+
+  function draw() {
+    board.style.setProperty('--width', width.value + 'px');
+    board.dataset.width = width.value;
+    board.dataset.theme = theme.value;
+    board.innerHTML = '<div class="app">' + renderers[screen.value](state.value) + '</div>';
+    el('export-title').textContent = `YONOTE v1 · ${screen.value} · ${screens[screen.value][0]} · ${state.value} · ${width.value} · ${theme.value}`;
+  }
+
+  function fromHash() {
+    const [id, appearance, size, variant] = location.hash.slice(1).split('/');
+    screen.value = Object.hasOwn(screens, id) ? id : 'U01';
+    theme.value = appearance === 'dark' ? 'dark' : 'light';
+    width.value = ['390', '768', '1280'].includes(size) ? size : '390';
+    selectState(variant);
+    draw();
+  }
+
+  function updateHash() {
+    const hash = [screen.value, theme.value, width.value, state.value].join('/');
+    if (location.hash !== '#' + hash) location.hash = hash;
+  }
+
+  screen.addEventListener('change', () => { selectState(); updateHash(); });
+  for (const control of [state, theme, width]) control.addEventListener('change', updateHash);
+  el('print').addEventListener('click', () => window.print());
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+</script>
+</body>
+</html>
