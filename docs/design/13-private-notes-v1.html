@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>YONOTE · Duyệt luồng ghi chú riêng tư</title>
+<style>
+  :root { color-scheme:light dark; --paper:light-dark(#faf9f5,#202321); --panel:light-dark(#fffefa,#272b28);
+    --ink:light-dark(#242b27,#f0efe8); --muted:light-dark(#526057,#b6c1b9);
+    --rule:light-dark(#c4ccc4,#59675c); --accent:light-dark(#27583f,#abd8b7); --wash:light-dark(#e8eee7,#323d35);
+    --danger:light-dark(#8b3426,#ffb4a2); font: 100%/1.5 system-ui,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); }
+  main { max-width:62rem; margin:auto; padding:clamp(1rem,4vw,3rem); }
+  header { border-bottom:1px solid var(--rule); margin-bottom:1.5rem; }
+  h1,h2,h3,p { margin:0 0 .75rem; }
+  h1,h2 { font-family:Georgia,serif; font-weight:normal; line-height:1.15; }
+  h1 { font-size:clamp(2rem,5vw,3.3rem); }
+  h2 { font-size:2rem; }
+  h3 { font-size:1.05rem; }
+  .meta,small { color:var(--muted); }
+  .meta { font-size:.85rem; margin-bottom:.45rem; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,26rem); gap:clamp(1.5rem,5vw,4rem); align-items:start; }
+  button,input,textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; min-height:44px; border:1px solid var(--rule); border-radius:.4rem; background:var(--panel); padding:.5rem .85rem; }
+  button:hover:enabled { border-color:var(--accent); }
+  button:disabled { opacity:.55; cursor:default; }
+  button[aria-pressed=true],button[aria-current=page] { border-color:var(--accent); box-shadow:inset 0 -3px var(--accent); }
+  button.primary { background:var(--accent); color:var(--paper); border-color:var(--accent); font-weight:600; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .choices,.row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .choices { margin-bottom:.75rem; }
+  details { margin-top:1.25rem; border-top:1px solid var(--rule); padding-top:.65rem; }
+  summary { cursor:pointer; padding:.35rem 0; }
+  .screen { background:var(--panel); border:1px solid var(--rule); border-radius:.85rem; overflow:hidden; min-width:0; }
+  .bar { display:flex; justify-content:space-between; align-items:center; padding:.65rem 1rem; border-bottom:1px solid var(--rule); min-height:3.8rem; }
+  .brand { font: bold 1.1rem Georgia,serif; letter-spacing:.09em; }
+  .inside { padding:1rem; }
+  .card { padding:1rem; border:1px solid var(--rule); border-radius:.55rem; margin-top:1rem; }
+  .private { background:var(--wash); }
+  nav { display:flex; gap:.35rem; margin-bottom:1rem; }
+  nav button { flex:1; }
+  input,textarea { width:100%; border:1px solid var(--rule); border-radius:.35rem; background:var(--panel); padding:.65rem; margin:.25rem 0 .8rem; }
+  textarea { min-height:9rem; resize:vertical; }
+  label { font-weight:600; }
+  .items { display:grid; gap:.5rem; margin-top:.5rem; }
+  .items button { display:grid; text-align:left; }
+  .items small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .items button,article { overflow-wrap:anywhere; min-width:0; }
+  article p { white-space:pre-wrap; }
+  .notice { color:var(--accent); margin-top:.6rem; }
+  .notice:empty { margin:0; }
+  #failure { margin-top:.8rem; border-left:3px solid var(--danger); padding:.7rem; }
+  [hidden] { display:none !important; }
+  @media (max-width:700px) {
+    .layout { display:flex; flex-direction:column; gap:.9rem; }
+    .layout>* { width:100%; }
+    details { margin-top:.3rem; }
+    header { margin-bottom:.85rem; }
+  }
+</style>
+<main>
+  <header><p class="meta">YONOTE / Issue #13 / v1</p><h1>Luồng ghi chú riêng tư</h1></header>
+  <div class="layout">
+    <section aria-label="Điều khiển wireframe">
+      <div class="choices" aria-label="Phương án" role="group">
+        <button id="chooseA">A · Chọn nơi lưu</button><button id="chooseB">B · Viết ngay</button>
+      </div>
+      <p id="trade"></p>
+      <details><summary>Kịch bản duyệt</summary>
+        <ol>
+          <li>Tạo một ghi chú trong <b>This browser</b>. Nhập tiêu đề và nội dung mẫu.</li>
+          <li>Mở <b>Preview</b>, tải lại trang, rồi bấm <b>Exit</b>.</li>
+          <li>Tìm và đọc lại ghi chú. Thử phương án kia với cùng nội dung.</li>
+          <li>Trong <b>Edit</b>, bấm <b>Thử lỗi lưu</b>, sửa một dòng rồi thử <b>Export Markdown</b> và <b>Retry</b>.</li>
+        </ol>
+        <small>Mỗi phương án dùng kho dữ liệu mẫu riêng trong trình duyệt. Dùng cùng tệp và trình duyệt để mở lại.</small>
+      </details>
+      <button id="simulate" hidden>Thử lỗi lưu</button>
+    </section>
+    <section class="screen" lang="en" aria-label="Mobile wireframe">
+      <div class="bar"><span class="brand">YONOTE</span><button id="exit" hidden>Exit</button></div>
+      <div class="inside">
+        <section id="unlock">
+          <h2 tabindex="-1">Open your notes</h2>
+          <div class="card private">
+            <h3>This browser</h3><p>Private notes stay in this browser on this device. No key needed.</p>
+            <div class="row"><button id="open" class="primary">Open private notes</button>
+              <button id="quick" class="primary">New note</button><button id="resume">Resume last note</button></div>
+          </div>
+          <div class="card"><h3>Cloud workspace</h3><p>Cloud notes are stored on the server and require an access key.</p>
+            <button id="cloudOpen">Open cloud notes</button></div>
+          <p class="notice" id="exitMessage" role="status"></p>
+        </section>
+        <section id="cloud" hidden><h2 tabindex="-1">Cloud workspace</h2>
+          <p>The app asks for your access key here. This wireframe covers private notes.</p><button id="back">Back to storage choices</button></section>
+        <section id="workspace" hidden>
+          <p class="meta">Private notes · This browser</p>
+          <nav aria-label="Workspace"><button data-page="notes">Notes</button><button data-page="edit">Edit</button><button data-page="preview">Preview</button></nav>
+          <section id="notes"><h2 tabindex="-1">Notes</h2><button id="create" class="primary">New note</button>
+            <div class="items" id="items"></div></section>
+          <section id="edit" hidden><h2 tabindex="-1">Edit</h2>
+            <label for="title">Title</label><input id="title" placeholder="Untitled note" autocomplete="off">
+            <label for="body">Markdown</label><textarea id="body" placeholder="# My first note"></textarea>
+          </section>
+          <section id="preview" hidden><h2 id="readTitle" tabindex="-1"></h2><article id="readBody"></article></section>
+          <p id="status" class="notice" role="status"></p>
+          <div id="failure" hidden>
+            <p role="alert">Couldn’t save in this browser. Keep this page open to keep your draft.</p>
+            <div class="row"><button id="retry" class="primary">Retry</button><button id="export">Export Markdown</button>
+              <button id="leave" hidden>Exit with previous saved version</button></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const tabs = document.querySelectorAll('[data-page]');
+  const [initialVariant, initialPage] = location.hash.slice(1).split('/');
+  let variant = initialVariant === 'B' ? 'B' : 'A';
+  let page, library, failed = false, simulateFailure = false, exported = false;
+  const storageKey = () => 'yonote-wireframe-13-v1-' + variant;
+  const selected = () => library.notes.find(note => note.id === library.last);
+  const noteTitle = note => note.title.trim() || 'Untitled note';
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey()));
+      if (saved && Array.isArray(saved.notes)) return saved;
+    } catch { /* A blocked store still allows a draft and Markdown export. */ }
+    return {notes: [], last: null};
+  }
+  function status(message) { el('status').textContent = message; }
+  function recovery() {
+    el('failure').hidden = !failed;
+    el('leave').hidden = !exported;
+    el('simulate').hidden = page !== 'edit' || failed;
+  }
+  function save() {
+    exported = false;
+    try {
+      if (simulateFailure) throw new Error('Simulated write failure');
+      localStorage.setItem(storageKey(), JSON.stringify(library));
+      failed = false;
+      status('Saved in this browser.');
+    } catch {
+      failed = true;
+      status('');
+    }
+    recovery();
+  }
+  function noteList() {
+    const list = el('items');
+    list.replaceChildren();
+    if (!library.notes.length) list.textContent = 'No private notes yet.';
+    for (const note of library.notes) {
+      const button = document.createElement('button');
+      const title = document.createElement('strong');
+      const excerpt = document.createElement('small');
+      title.textContent = noteTitle(note);
+      excerpt.textContent = note.body.split('\n').find(line => line.trim()) || 'Empty note';
+      button.append(title, excerpt);
+      button.onclick = () => {
+        library.last = note.id;
+        show('preview');
+        save();
+      };
+      list.append(button);
+    }
+  }
+  function preview(note) {
+    el('readTitle').textContent = noteTitle(note);
+    const article = el('readBody');
+    article.replaceChildren();
+    for (const line of (note.body || 'Empty note').split('\n')) {
+      const heading = /^#{1,6}\s+/.exec(line);
+      const block = document.createElement(heading ? 'h3' : 'p');
+      block.textContent = heading ? line.slice(heading[0].length) : line;
+      article.append(block);
+    }
+  }
+  function show(next, focus = true) {
+    if (!['unlock','cloud','notes','edit','preview'].includes(next)) next = 'unlock';
+    const note = selected();
+    if (['edit','preview'].includes(next) && !note) next = 'notes';
+    page = next;
+    location.replace('#' + variant + '/' + page);
+    const privatePage = ['notes','edit','preview'].includes(page);
+    el('workspace').hidden = !privatePage;
+    el('exit').hidden = !privatePage;
+    for (const id of ['unlock','cloud','notes','edit','preview']) el(id).hidden = id !== page;
+    for (const tab of tabs) {
+      tab.disabled = !note && tab.dataset.page !== 'notes';
+      if (tab.dataset.page === page) tab.setAttribute('aria-current','page');
+      else tab.removeAttribute('aria-current');
+    }
+    el('chooseA').setAttribute('aria-pressed', variant === 'A');
+    el('chooseB').setAttribute('aria-pressed', variant === 'B');
+    el('trade').textContent = variant === 'A'
+      ? 'Chọn nơi lưu trước. Danh sách giúp nhận ra ghi chú cũ, nhưng cần thêm một lần chạm để bắt đầu viết.'
+      : 'Tạo hoặc mở lại ghi chú ngay từ màn đầu. Viết nhanh hơn, nhưng người dùng phải phân biệt thêm hai thao tác trong mục lưu trên thiết bị.';
+    el('open').hidden = variant !== 'A';
+    el('quick').hidden = variant !== 'B';
+    el('resume').hidden = variant !== 'B' || !note;
+    if (page === 'notes') noteList();
+    if (page === 'edit') { el('title').value = note.title; el('body').value = note.body; }
+    if (page === 'preview') preview(note);
+    el('exitMessage').textContent = '';
+    recovery();
+    if (focus) el(page).querySelector('h2').focus();
+  }
+  function guardDraft() {
+    if (!failed) return true;
+    status('Retry saving or export the draft before leaving.');
+    el('retry').focus();
+    return false;
+  }
+  function choose(next) {
+    if (next === variant || !guardDraft()) return;
+    variant = next;
+    library = load();
+    simulateFailure = false;
+    status('');
+    show('unlock');
+  }
+  function newNote() {
+    const note = {id:crypto.randomUUID(), title:'', body:''};
+    library.notes.unshift(note);
+    library.last = note.id;
+    show('edit');
+    save();
+    el('title').focus();
+  }
+  function exit(message) {
+    library = load();
+    failed = simulateFailure = exported = false;
+    status('');
+    show('unlock');
+    el('exitMessage').textContent = message;
+  }
+  el('chooseA').onclick = () => choose('A');
+  el('chooseB').onclick = () => choose('B');
+  el('open').onclick = () => show('notes');
+  el('resume').onclick = () => show('preview');
+  el('quick').onclick = el('create').onclick = newNote;
+  el('cloudOpen').onclick = () => show('cloud');
+  el('back').onclick = () => show('unlock');
+  el('exit').onclick = () => { if (guardDraft()) exit('Workspace closed. Saved notes stay in this browser.'); };
+  for (const tab of tabs) tab.onclick = () => {
+    if (tab.dataset.page !== 'notes' || guardDraft()) show(tab.dataset.page);
+  };
+  for (const field of ['title','body']) el(field).oninput = () => {
+    selected()[field] = el(field).value;
+    save();
+  };
+  el('simulate').onclick = () => {
+    simulateFailure = true;
+    status('Write failure armed. Edit the title or Markdown to test recovery.');
+    el('body').focus();
+  };
+  el('retry').onclick = () => {
+    simulateFailure = false;
+    save();
+    if (!failed) el(page).querySelector('h2').focus();
+  };
+  el('export').onclick = () => {
+    const note = selected();
+    const url = URL.createObjectURL(new Blob([note.body], {type:'text/markdown;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = noteTitle(note).replace(/[^\p{L}\p{N} _.-]/gu, '_') + '.md';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exported = true;
+    status('Download requested. Check the Markdown file before leaving.');
+    recovery();
+  };
+  el('leave').onclick = () => exit('Workspace closed. Local storage contains the last successful save.');
+  window.addEventListener('beforeunload', event => {
+    if (failed) { event.preventDefault(); event.returnValue = ''; }
+  });
+  library = load();
+  show(initialPage, false);
+</script>
+</html>
