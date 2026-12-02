@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YONOTE · So dấu ở kích thước sử dụng</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:64rem;padding:clamp(16px,4vw,48px);font:16px/1.5 system-ui;color:#242333;background:#faf9fc}
+h1,h2,h3,p{margin:0 0 .6rem}h1{line-height:1.1}section{margin-top:2rem}
+.panel{margin:12px 0;padding:16px;background:#eff1f5;border-radius:12px}.dark{background:#0e1016;color:#e6eaf2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}.sample{display:flex;align-items:center;gap:5px}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}figure{margin:0;text-align:center}figcaption,small{font-size:13px}figure img{display:block;margin:auto}
+.tab{display:flex;gap:5px;align-items:center;border:1px solid #858496;border-radius:6px 6px 0 0;padding:2px 5px;font-size:12px}
+article{border-top:1px solid #8888;padding-top:8px}a{color:inherit}
+</style>
+<main><h1>Dấu nào còn rõ trên tab?</h1>
+<p>YONOTE · Bảng thử v0.1 · 02/12/2026 · Chủ sản phẩm đã chọn B · Ngòi bút. Chủ sản phẩm đã duyệt tím #6940A3 trên nền sáng và #C4A4FF trên nền tối.</p>
+<p>Xem ở mức thu phóng 100%. A dùng vết khuyết ở đáy dải đánh dấu. B dùng đường chéo của ngòi bút. Cả hai thử cùng cặp tím để so hình.</p><section class="panel light"><h2>Nền sáng</h2><div class="grid">
+<article><h3>A · Dải đánh dấu</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="bookmark/favicon-light-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-light-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-light-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="bookmark/mark-light.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="bookmark/mark-light.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+<article><h3>B · Ngòi bút</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="pen/favicon-light-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-light-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-light-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="pen/mark-light.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="pen/mark-light.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+</div></section>
+<section class="panel dark"><h2>Nền tối</h2><div class="grid">
+<article><h3>A · Dải đánh dấu</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="bookmark/favicon-dark-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-dark-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-dark-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="bookmark/mark-dark.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="bookmark/mark-dark.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+<article><h3>B · Ngòi bút</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="pen/favicon-dark-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-dark-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-dark-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="pen/mark-dark.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="pen/mark-dark.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+</div></section>
+<section class="panel mono"><h2>Đơn sắc</h2><div class="grid">
+<article><h3>A · Dải đánh dấu</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="bookmark/favicon-mono-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-mono-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="bookmark/favicon-mono-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="bookmark/mark-mono.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="bookmark/mark-mono.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+<article><h3>B · Ngòi bút</h3><p>Tab · px</p><div class="row">
+<figure><div class="tab"><img src="pen/favicon-mono-16.png" width="16" height="16" alt=""> Notes</div><figcaption>16</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-mono-32.png" width="32" height="32" alt=""> Notes</div><figcaption>32</figcaption></figure>
+<figure><div class="tab"><img src="pen/favicon-mono-48.png" width="48" height="48" alt=""> Notes</div><figcaption>48</figcaption></figure>
+</div><p>Header · px</p><div class="row"><figure><div class="sample"><img src="pen/mark-mono.svg" width="24" height="24" alt=""><b>YONOTE</b></div><figcaption>24</figcaption></figure><figure><div class="sample"><img src="pen/mark-mono.svg" width="32" height="32" alt=""><b>YONOTE</b></div><figcaption>32</figcaption></figure></div></article>
+</div></section>
+<section><h2>Đối chiếu đơn sắc cùng họ nttng</h2><p>So hướng của nét, khoảng rỗng và đường bao của lõi trên cùng một khung.</p><h3>16 px</h3><div class="row"><figure><img src="bookmark/mark-mono.svg" width="16" height="16" alt=""><figcaption>A · Dải đánh dấu</figcaption></figure><figure><img src="pen/mark-mono.svg" width="16" height="16" alt=""><figcaption>B · Ngòi bút</figcaption></figure><figure><img src="family/notes.svg" width="16" height="16" alt=""><figcaption>Notes</figcaption></figure><figure><img src="family/photo.svg" width="16" height="16" alt=""><figcaption>Photo</figcaption></figure><figure><img src="family/shellpilot.svg" width="16" height="16" alt=""><figcaption>ShellPilot</figcaption></figure></div><h3>32 px</h3><div class="row"><figure><img src="bookmark/mark-mono.svg" width="32" height="32" alt=""><figcaption>A · Dải đánh dấu</figcaption></figure><figure><img src="pen/mark-mono.svg" width="32" height="32" alt=""><figcaption>B · Ngòi bút</figcaption></figure><figure><img src="family/notes.svg" width="32" height="32" alt=""><figcaption>Notes</figcaption></figure><figure><img src="family/photo.svg" width="32" height="32" alt=""><figcaption>Photo</figcaption></figure><figure><img src="family/shellpilot.svg" width="32" height="32" alt=""><figcaption>ShellPilot</figcaption></figure></div></section><section><h2>Hiệu chỉnh favicon 16 px</h2><p>Ở bản thu trực tiếp, lõi chỉ rộng khoảng 4–5 px. Thu hẹp viewBox giúp thấy vết khuyết và đầu bút mà vẫn giữ nguyên hình khung.</p><div class="grid"><article><h3>A · Dải đánh dấu</h3><div class="row"><figure><img src="bookmark/mark-mono.svg" width="16" height="16" alt=""><figcaption>Thu trực tiếp</figcaption></figure><figure><img src="bookmark/favicon-mono-16.png" width="16" height="16" alt=""><figcaption>Đã hiệu chỉnh</figcaption></figure></div></article><article><h3>B · Ngòi bút</h3><div class="row"><figure><img src="pen/mark-mono.svg" width="16" height="16" alt=""><figcaption>Thu trực tiếp</figcaption></figure><figure><img src="pen/favicon-mono-16.png" width="16" height="16" alt=""><figcaption>Đã hiệu chỉnh</figcaption></figure></div></article></div></section></main></html>

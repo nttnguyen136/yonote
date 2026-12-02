@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img">
+  <title>Notes</title>
+  <path id="chassis" fill="#0E1016" d="M60 22H40L22 40V69Q22 86 39 86H68Q86 86 86 68V47H77L73 51V68Q73 74 67 74H40Q34 74 34 68V44L45 33H56L60 29Z"/>
+  <path id="pixel" fill="#0E1016" d="M68 22H86V40H68Z"/>
+  <path id="product-core" fill="#0E1016" fill-rule="evenodd" d="M 41 68 V 45 L 47 39 H 66 V 62 L 60 68 Z M 47 48 H 59 V 52 H 47 Z M 47 56 H 56 V 60 H 47 Z"/>
+</svg>

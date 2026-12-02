@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img">
+  <title>ShellPilot</title>
+  <path id="chassis" fill="#0E1016" d="M60 22H40L22 40V69Q22 86 39 86H68Q86 86 86 68V47H77L73 51V68Q73 74 67 74H40Q34 74 34 68V44L45 33H56L60 29Z"/>
+  <path id="pixel" fill="#0E1016" d="M68 22H86V40H68Z"/>
+  <path id="product-core" fill="#0E1016" fill-rule="evenodd" d="M 37 41 H 56 L 72 54 L 57 69 H 43 L 58 54 L 50 48 H 45 Z"/>
+</svg>
