@@ -35,5 +35,9 @@
     "typescript": "^5.9.2",
     "vite": "^7.1.2",
     "wrangler": "^4.28.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "workerd@1.20260730.1": true
   }
 }
