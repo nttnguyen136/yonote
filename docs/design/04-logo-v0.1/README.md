@@ -1,0 +1,27 @@
+# YONOTE · Duyệt dấu v0.1
+
+[Bảng thử header, tab và họ nttng](index.html) mở trực tiếp từ thư mục này. Giữ các thư mục ảnh bên cạnh HTML khi sao chép.
+
+| Biên bản #4 | Ghi nhận |
+| --- | --- |
+| Ngày lập · người thiết kế | 02/12/2026 · Codex |
+| Người duyệt | Chủ sản phẩm · 02/12/2026 |
+| Quyết định | Chọn hình lõi **B · Ngòi bút**. [SVG đơn sắc của phương án B](pen/mark-mono.svg). Chủ sản phẩm đã duyệt tím #6940A3 trên nền sáng và #C4A4FF trên nền tối. |
+| Nguồn khung và ba mẫu đối chứng | [nttng v0.3.0 tại 9c87af4](https://github.com/nttnguyen136/nttng/tree/9c87af4dcccb2f9a7da0c69ee958cd19e829a72c/brand) |
+| Kiểm tra thiết kế đã hoàn tất | Khung và pixel trong ba SVG khớp mẫu nttng v0.3. Màu SVG logo và favicon khớp cặp màu đã duyệt. Kích thước và đối chứng đơn sắc được ghi trong bảng thử. |
+| Hồ sơ bàn giao #12 | Ghi nguồn xác nhận YONOTE được dùng khung nttng v0.3, ghép thư mục `pen/` với manifest tài liệu #3 và gắn liên kết phiên bản cùng quyết định duyệt vào #4. |
+
+**A · Dải đánh dấu** (`bookmark/`) có vết khuyết tam giác ở đáy, phân biệt với trang giấy có hai dòng của Notes. **B · Ngòi bút** (`pen/`) có trục chéo và đầu nhọn ở góc dưới trái. Ở 16 px, đầu bút chỉ còn một vài pixel nên dễ đọc thành một nét chéo. Cả hai dùng tím #6940A3 trên nền sáng và #C4A4FF trên nền tối.
+
+## Chọn tài sản cho phương án B trong thư mục `pen/`
+
+| Nơi dùng | Tệp và kích thước |
+| --- | --- |
+| Header | `mark-light.svg` trên nền sáng, `mark-dark.svg` trên nền tối, `mark-mono.svg` cho bản một màu trên nền sáng. Bảng thử đặt ở 24 và 32 CSS px. |
+| Tab | `favicon-{light,dark,mono}-{16,32,48}.png` theo nền và kích thước. Bản 16 dùng nguồn quang học `favicon-{light,dark,mono}.svg` với viewBox 80 × 80 thay cho 108 × 108 để mở rộng lõi và khung đồng đều. Bản 32/48 dùng nguồn mark tương ứng. |
+| Apple | `apple-touch-180.png`, nền kín, xuất từ `tile.svg`. |
+| PWA | `pwa-192.png` và `pwa-512.png` cho purpose any. Với purpose maskable, dùng `pwa-maskable-192.png` và `pwa-maskable-512.png`, xuất từ `pwa-maskable.svg` có lề an toàn riêng. |
+
+Ba hình trong `family/` là mẫu đơn sắc dùng để đối chiếu khi duyệt. Gói cho đối tác cần trỏ tới đúng phiên bản tài liệu #3. Checkout hiện có wireframe #13 và đang chờ manifest #3.
+
+[Ảnh bảng thử trên Chromium trước khi chọn B](comparison.png). Kiểm ngày 02/12/2026 ở viewport 390 và 1280 CSS px. Cả 44 vị trí ảnh tải được, đúng kích thước khai báo và bảng vừa chiều ngang ở cả hai viewport. Đã kiểm kích thước pixel của 28 bản PNG xuất cho hai phương án.

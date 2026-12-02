@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img">
+  <title>YONOTE · Dải đánh dấu</title>
+  <rect width="108" height="108" fill="#0E1016"/>
+  <g transform="translate(54 54) scale(.86) translate(-54 -54)">
+  <path id="chassis" fill="#46536A" d="M60 22H40L22 40V69Q22 86 39 86H68Q86 86 86 68V47H77L73 51V68Q73 74 67 74H40Q34 74 34 68V44L45 33H56L60 29Z"/>
+  <path id="pixel" fill="#C4A4FF" d="M68 22H86V40H68Z"/>
+  <path id="product-core" fill="#C4A4FF" fill-rule="evenodd" d="M 40 39 H 68 V 69 L 54 58 L 40 69 Z"/>
+  </g>
+</svg>
