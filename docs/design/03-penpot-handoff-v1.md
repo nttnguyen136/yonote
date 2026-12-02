@@ -10,7 +10,7 @@
 | Bản export mở độc lập | [Mockup private và wireframe các luồng còn lại](03-boards-v1.html#U01/light/390). Tải HTML, mở trong trình duyệt, chọn mã màn, theme và khổ. URL hash xác định đúng board. Có thể in board đang chọn hoặc lưu PDF từ trình duyệt. |
 | Nguồn brand | [nttng v0.3.0 · brand/spec.json](https://github.com/nttnguyen136/nttng/blob/9c87af4dcccb2f9a7da0c69ee958cd19e829a72c/brand/spec.json) · [README v0.3](https://github.com/nttnguyen136/nttng/blob/9c87af4dcccb2f9a7da0c69ee958cd19e829a72c/README.md) |
 | Nguồn đối chiếu hành vi | YONOTE `389a5482de3af3e7a049f96bf2de315263a24a2f` · [App](../../src/App.tsx) · [Worker](../../worker/index.ts) · [đăng ký PWA](../../src/main.tsx) |
-| Logo và file Penpot | #4 bổ sung logo được duyệt vào gói này. #12 dựng board, nối prototype và ghi URL board vào bảng đối chiếu. |
+| Logo và file Penpot | Logo B · Ngòi bút đã duyệt ngày 02/12/2026. [Hướng dẫn chọn biến thể](04-logo-v0.1/README.md) và [bộ SVG, favicon, Apple, PWA](04-logo-v0.1/pen/). #12 dựng board, nối prototype và ghi URL board vào bảng đối chiếu. |
 
 ## Danh mục màn hình và thứ tự nội dung
 
