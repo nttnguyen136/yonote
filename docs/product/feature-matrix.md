@@ -1,0 +1,31 @@
+# Feature matrix
+
+Status reflects the [repository baseline](assessment.md). The [Product Backlog](backlog.md) records planned increments. Update this table alongside implementation and verification.
+
+| Capability | Baseline status | Delivery |
+| --- | --- | --- |
+| GFM tables, task lists, footnotes, and related formatting | GFM renderer present. Table layout and task-list interaction need focused work. | MD-04, ED-03, ED-04 |
+| Inline and block math, KaTeX, equation insertion | Missing | MD-02 |
+| GitHub callouts, fenced code highlighting, copy code | Missing | MD-03 |
+| Table of contents, heading anchors, YAML frontmatter | Missing | MD-04 |
+| Source, Split, Reading, toolbar, keyboard, find/replace | Partial. CodeMirror, desktop split panes, mobile Edit/Preview tabs, and View-only already exist. | ED-01, ED-05, ED-06 |
+| Slash commands, command palette, templates, Quick Capture | Missing | ED-01, ED-02 |
+| Interactive checklists and Markdown table editor | Partial. Task lists render, with no note-editing interaction. | ED-03, ED-04 |
+| Live Preview, Focus, editor outline | Missing | ED-06 |
+| Bar, line, pie, doughnut, scatter, area, radar, CSV/JSON charts | Missing | CH-01, CH-02 |
+| Chart tooltips, responsive charts, accessible data and image export | Missing | CH-02 |
+| Tags, nested folders, note metadata | Partial. Notes have title, pin, version, and timestamps. | KM-01 |
+| Wiki links, autocomplete, backlinks, related notes, broken links | Missing | KM-02, KM-03 |
+| Daily Notes, Recent Notes, advanced search and result highlighting | Partial. Basic title/body search and update ordering exist. | KM-04 |
+| Local and global Knowledge Graph | Missing | KM-05 |
+| IndexedDB, safe migration, quota and storage statistics | Partial. Private Offline Mode uses one localStorage snapshot. | DR-01, DR-05 |
+| Bulk Markdown import/export, backup, restore, workspace ZIP | Partial. Single Markdown files import and export. | DR-02, DR-03 |
+| Note history, restore versions, trash and recovery | Partial. Cloud versions detect conflicts and note deletion is permanent. | DR-04 |
+| Local and image attachments | Missing | DR-05 |
+| HTML and PDF export | Missing | CH-03 |
+| Mermaid and PlantUML, diagram templates and export | Existing. Live Diagram provides touch zoom, pan, fit, and fullscreen. | Preserved in VW-01–VW-04 |
+| Mind map, Excalidraw whiteboard, note canvas, Kanban and local visual assets | Missing | VW-01–VW-04 |
+| Markdown flashcards, Q&A and cloze, scheduling, sessions, progress | Missing | ST-01–ST-03 |
+| Scoped MCP tools and client guides | Partial. External API v1 supplies scoped notes CRUD and title search. | AI-01, AI-02 |
+| Optional AI and local semantic search | Missing | AI-03 |
+| Encrypted workspace, protected backups, automatic lock and sensitive notes | Partial. Cloud Mode already has session lock and scoped API keys. | PS-01–PS-03 |
