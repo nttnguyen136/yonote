@@ -1,0 +1,16 @@
+.offline-storage-recovery {
+  padding: 10px clamp(10px, 3vw, 24px);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+
+.offline-storage-recovery p {
+  margin: 4px 0 8px;
+}
+
+.offline-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

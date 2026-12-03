@@ -39,13 +39,15 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 | | Cloud Mode | Private Offline Mode |
 |---|---|---|
 | Mở workspace | Nhập `ACCESS_KEY` | Không cần key |
-| Nơi giữ note | Cloudflare D1 | `localStorage` của trình duyệt trên thiết bị |
+| Nơi giữ note | Cloudflare D1 | IndexedDB của trình duyệt trên thiết bị |
 | Notes API | Có | Không |
 | Public share | Có | Không |
 | Live Diagram | Không | Có |
 | Sau refresh/đóng app | Nhập key lại, dữ liệu vẫn ở D1 | Tự động khôi phục lại Offline Mode và toàn bộ dữ liệu local |
 
-Private Offline Mode lưu trữ toàn bộ note và mã nguồn Live Diagram trực tiếp trong bộ nhớ trình duyệt (`localStorage`) trên thiết bị hiện tại, hoàn toàn không gọi Notes API hay đồng bộ lên D1. Khi nhấn F5 trong Offline Mode, ứng dụng mở lại thẳng vị trí note/diagram đang làm việc; khi bấm `Exit`, ứng dụng quay về màn hình chính nhưng vẫn giữ nguyên dữ liệu cho lần mở Offline Mode tiếp theo.
+Private Offline Mode lưu note, lịch sử, thùng rác, tệp đính kèm và mã nguồn Live Diagram trong IndexedDB, hoàn toàn không gọi Notes API hay đồng bộ lên D1. Dữ liệu `localStorage` cũ được giữ lại sau khi chuyển đổi. Khi nhấn F5, ứng dụng mở lại vị trí đã lưu. Khi bấm **Exit**, ứng dụng lưu thành công trước khi quay về màn hình chính.
+
+Xem [chuyển đổi và khôi phục dữ liệu](docs/guides/offline-storage.md), [sao lưu workspace](docs/features/workspace-backup.md) và [nhập/xuất Markdown hàng loạt](docs/features/bulk-markdown.md).
 
 `ACCESS_KEY` và session token của Cloud Mode tuyệt đối không được lưu vào browser storage.
 
@@ -244,7 +246,7 @@ Editor source dùng CodeMirror 6. `Tab`/`Shift + Tab` thụt lề, `Ctrl/Cmd + F
 - Một note tối đa khoảng 1 MB UTF-8.
 - PlantUML browser engine và Graphviz assets làm tăng kích thước PWA cache.
 - Một số PlantUML standard library lớn có thể không có trong bundle mặc định.
-- Dữ liệu Private Offline Mode chỉ lưu trong `localStorage` của trình duyệt trên thiết bị hiện tại (không đồng bộ giữa các thiết bị).
+- Dữ liệu Private Offline Mode lưu trong IndexedDB của trình duyệt hiện tại. Dùng bản sao lưu để chuyển dữ liệu sang thiết bị khác hoặc khôi phục sau khi trình duyệt xóa dữ liệu trang web.
 
 ## License
 
