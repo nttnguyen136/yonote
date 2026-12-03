@@ -97,3 +97,16 @@ test('a stale tab cannot overwrite the workspace or publish archive records', as
   first.close();
   stale.close();
 });
+
+test('restoring an active note over a different trashed copy preserves the trashed content in history', async () => {
+  const workspace = await openOfflineWorkspace(new IDBFactory(), legacy);
+  const original = workspace.snapshot.state.notes[0];
+  const archived = await workspace.save(workspace.snapshot, { ...workspace.snapshot.state, notes: [], selectedId: null });
+  const incoming = { ...original, content: 'Different backup content' };
+  const restored = await workspace.save(archived, { ...archived.state, notes: [incoming], selectedId: incoming.id });
+
+  assert.deepEqual(restored.state.notes, [incoming]);
+  assert.deepEqual(await workspace.listTrash(), []);
+  assert.deepEqual((await workspace.listHistory(incoming.id)).map((record) => record.note), [original]);
+  workspace.close();
+});

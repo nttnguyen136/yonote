@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { exportMarkdownZip, prepareBulkMarkdownImport } from '../lib/bulkMarkdown';
 import type { BulkMarkdownImport, ExportedDiagramSources } from '../lib/bulkMarkdown';
 import type { LocalMarkdownPreview } from '../lib/markdownImport';
 import type { Note } from '../lib/types';
@@ -43,6 +42,7 @@ export function BulkMarkdownControls({ notes, diagrams, onImport, readAttachment
     setPreview(null);
 
     try {
+      const { prepareBulkMarkdownImport } = await import('../lib/bulkMarkdown');
       const result = await prepareBulkMarkdownImport(files);
       if (generationRef.current !== generation) return;
       setPreview(result);
@@ -85,6 +85,7 @@ export function BulkMarkdownControls({ notes, diagrams, onImport, readAttachment
     setMessage('Preparing workspace ZIP…');
 
     try {
+      const { exportMarkdownZip } = await import('../lib/bulkMarkdown');
       const archive = await exportMarkdownZip(notes, diagrams, await readAttachments?.());
       if (generationRef.current !== generation) return;
 
