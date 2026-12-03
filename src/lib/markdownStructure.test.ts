@@ -27,8 +27,8 @@ test('renders a collapsible contents list and rewrites heading fragments to uniq
 
   assert.match(html, /<details class="markdown-toc"><summary>Contents<\/summary>/);
   assert.match(html, /<a href="#user-content-getting-started">Getting started<\/a>/);
-  assert.match(html, /<h2 id="user-content-cà-phê">/);
-  assert.match(html, /<h2 id="user-content-cà-phê-1">/);
+  assert.match(html, /<h2 id="user-content-cà-phê" data-markdown-heading="Cà phê" data-markdown-offset="23">/);
+  assert.match(html, /<h2 id="user-content-cà-phê-1" data-markdown-heading="Cà phê" data-markdown-offset="34">/);
   assert.match(html, /<a href="#user-content-c%C3%A0-ph%C3%AA-1">Jump<\/a>/);
 });
 

@@ -1,0 +1,64 @@
+.quick-capture-button {
+  margin: 0 12px 8px;
+  min-height: 40px;
+}
+
+.quick-capture-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.quick-capture-dialog::backdrop {
+  background: color-mix(in srgb, var(--text-strong) 32%, transparent);
+}
+
+.quick-capture-dialog h2 {
+  margin: 0 0 1rem;
+  color: var(--text-strong);
+}
+
+.quick-capture-dialog fieldset,
+.quick-capture-dialog label {
+  display: grid;
+  gap: .45rem;
+}
+
+.quick-capture-dialog fieldset {
+  gap: .8rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.quick-capture-dialog :is(input, textarea, select) {
+  min-width: 0;
+  min-height: 40px;
+  padding: .5rem;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.quick-capture-dialog textarea {
+  resize: vertical;
+}
+
+.quick-capture-template,
+.quick-capture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .5rem;
+}
+
+.quick-capture-actions {
+  justify-content: end;
+}
