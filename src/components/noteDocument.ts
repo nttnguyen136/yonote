@@ -1,12 +1,14 @@
+import { parseMarkdownChart } from '../lib/markdownCharts.ts';
 import documentStyles from './note-document.css?raw';
 
 const MAX_DOCUMENT_LENGTH = 24 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 1600;
 const PENDING = '[data-export-pending], .diagram-loading';
-const CONTENT = new Set('a abbr article b blockquote br caption code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i kbd li mark nav ol p pre s section small span strong sub summary sup table tbody td th thead tr ul'.split(' '));
+const CONTENT = new Set('a abbr article aside b blockquote br caption code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i kbd li mark nav ol p pre s section small span strong sub summary sup table tbody td th thead tr ul'.split(' '));
 const MATH = new Set('math semantics annotation mrow mi mn mo mtext mspace ms mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mpadded mphantom menclose mstyle'.split(' '));
 const ATTRIBUTES = ['class', 'id', 'title', 'lang', 'dir', 'scope', 'aria-label', 'colspan', 'rowspan', 'start', 'align'];
 const MATH_ATTRIBUTES = ['display', 'encoding', 'mathvariant', 'stretchy', 'fence', 'separator', 'accent', 'accentunder', 'lspace', 'rspace', 'width', 'height', 'depth', 'voffset', 'columnalign', 'columnspacing', 'rowspacing', 'displaystyle', 'scriptlevel', 'minsize', 'maxsize', 'notation'];
+const FRACTION_THICKNESS = /^(?:(?:\d+(?:\.\d+)?|\.\d+)(?:em|ex|rem|px|pt|%)?|thin|medium|thick)$/;
 const MATH_NS = 'http://www.w3.org/1998/Math/MathML';
 
 function waitForPreview(article: HTMLElement, signal: AbortSignal): Promise<void> {
@@ -71,13 +73,18 @@ function safeLink(value: string): boolean {
   }
 }
 
-function copyPreview(article: HTMLElement, output: Document): HTMLElement {
+function copyPreview(article: HTMLElement, output: Document, signal: AbortSignal) {
   const container = output.createElement('article');
+  const charts: { source: string; image: HTMLImageElement }[] = [];
   let totalImageLength = 0;
   const background = getComputedStyle(article).getPropertyValue('--surface').trim();
-  function image(url: string, label: string, color?: string) {
+  function countImage(url: string) {
     totalImageLength += url.length;
     if (totalImageLength > MAX_DOCUMENT_LENGTH) throw new Error('Embedded images exceed the 24 MiB export limit.');
+  }
+
+  function image(url: string, label: string, color?: string) {
+    countImage(url);
     return makeImage(output, url, label, color);
   }
 
@@ -90,11 +97,11 @@ function copyPreview(article: HTMLElement, output: Document): HTMLElement {
       || node.matches('button, .markdown-code-toolbar, .markdown-heading-anchor, .katex-html, [data-export-stale]')) return;
 
     const tag = node.localName;
-    if (node instanceof HTMLCanvasElement && node.closest('.markdown-chart')) {
-      if (node.width && node.height) {
-        const url = node.toDataURL('image/png');
-        if (url.startsWith('data:image/png;')) parent.appendChild(image(url, node.getAttribute('aria-label') || 'Chart', background));
-      }
+    if (node instanceof HTMLElement && node.classList.contains('markdown-chart-plot') && node.dataset.chartSource) {
+      const chartImage = output.createElement('img');
+      chartImage.alt = node.dataset.chartLabel || 'Chart';
+      charts.push({ source: node.dataset.chartSource, image: chartImage });
+      parent.appendChild(chartImage);
       return;
     }
     if (tag === 'svg' && node.parentElement?.classList.contains('mermaid-diagram')) {
@@ -120,6 +127,10 @@ function copyPreview(article: HTMLElement, output: Document): HTMLElement {
       const value = node.getAttribute(name);
       if (value !== null) element.setAttribute(name, value);
     }
+    if (math && tag === 'mfrac') {
+      const thickness = node.getAttribute('linethickness');
+      if (thickness && FRACTION_THICKNESS.test(thickness)) element.setAttribute('linethickness', thickness);
+    }
     if (tag === 'a') {
       const href = node.getAttribute('href');
       if (href && safeLink(href)) element.setAttribute('href', href);
@@ -131,7 +142,28 @@ function copyPreview(article: HTMLElement, output: Document): HTMLElement {
   }
 
   for (const child of article.childNodes) copy(child, container);
-  return container;
+  async function embedCharts() {
+    if (!charts.length) return;
+    const { createChartSnapshot, readChartColors } = await import('./markdownChartRenderer');
+    signal.throwIfAborted();
+    const colors = readChartColors(article);
+    for (const { source, image: chartImage } of charts) {
+      signal.throwIfAborted();
+      let url: string;
+      try {
+        url = createChartSnapshot(parseMarkdownChart(source), colors);
+      } catch {
+        chartImage.replaceWith(output.createTextNode(`${chartImage.alt}: image unavailable`));
+        continue;
+      }
+      countImage(url);
+      chartImage.src = url;
+      // Give the browser a chance to deliver note changes and cancellation between snapshots.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+    }
+  }
+
+  return { container, embedCharts };
 }
 
 export async function createNoteDocument(article: HTMLElement, title: string, signal: AbortSignal): Promise<string> {
@@ -155,7 +187,10 @@ export async function createNoteDocument(article: HTMLElement, title: string, si
   const heading = output.createElement('h1');
   heading.className = 'document-title';
   heading.textContent = title;
-  output.body.append(heading, copyPreview(article, output));
+  const { container, embedCharts } = copyPreview(article, output, signal);
+  await embedCharts();
+  signal.throwIfAborted();
+  output.body.append(heading, container);
 
   const html = '<!doctype html>\n' + output.documentElement.outerHTML;
   if (new Blob([html]).size > MAX_DOCUMENT_LENGTH) throw new Error('The note exceeds the 24 MiB export limit.');

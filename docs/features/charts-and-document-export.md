@@ -1,6 +1,6 @@
 # Charts and document export
 
-Add a fenced block with the language `chart` in any Markdown note. The chart renders locally in Preview and on Public Shares. Hover or tap the plot for tooltips, open **Chart data** for the accessible table, or choose **Download PNG**. The data table can be opened with Enter and its scroll region can be focused with Tab.
+Add a fenced block with the language `chart` in any Markdown note. The chart renders locally in Preview and on Public Shares. Hover or tap the plot for tooltips, open **Chart data** for the accessible table, or choose **Download PNG**. Open the table with Enter and focus its scroll region with Tab. Preview renders plots near the visible area. Document exports include charts throughout the note, in order.
 
 ## CSV
 
@@ -46,6 +46,6 @@ Each chart accepts up to 48 KiB of source, 100 data rows/labels, six uniquely na
 
 Open **Preview** for a note or Cloud Mode Local Preview. **Export HTML** downloads a standalone document. **Print / Save PDF** opens the browser print dialog. Select its PDF destination for a PDF file. Export reads the current preview, including edits already visible there.
 
-The document includes Markdown text, tables, open outlines and chart data, checklist marks, native MathML equations, Mermaid images, PlantUML previews, chart PNGs, and previews of supported local image attachments. PlantUML and attachment images are rasterized at up to 1,600 px on the longest side. Animated attachments become a still image. Non-image attachments and other note images appear as labels. Mermaid and chart snapshots retain the preview theme. Absolute web/email links and in-document links are clickable. The document has embedded styles, no scripts, and a policy that limits automatic image loading to data embedded in the file.
+The document includes Markdown text, GitHub callouts, tables, open outlines and chart data, checklist marks, native MathML equations, Mermaid images, PlantUML previews, chart PNGs, and previews of supported local image attachments. PlantUML and attachment images are rasterized at up to 1,600 px on the longest side. Animated attachments become a still image. Non-image attachments and other note images appear as labels. Mermaid and chart snapshots retain the preview theme. Absolute web/email links and in-document links are clickable. The document has embedded styles, no scripts, and a policy that limits automatic image loading to data embedded in the file.
 
 The export limit is 24 MiB per note. If a diagram or attachment is still rendering, give it time and retry. MathML layout, page size, and the PDF destination depend on the browser. For editable source, use Markdown export. For full attachment bytes, use the Private Offline workspace backup or ZIP export.

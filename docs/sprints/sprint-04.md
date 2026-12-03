@@ -28,3 +28,9 @@ Implementation is based on `28716d2`, the merge of Sprint 3 [PR #68](https://git
 - [Chart format and validation](../../src/lib/markdownCharts.ts), [chart block](../../src/components/MarkdownChartBlock.tsx), and [Chart.js setup](../../src/components/markdownChartRenderer.ts).
 - [Shared Markdown Preview](../../src/components/MarkdownPreview.tsx), [export controls](../../src/components/NoteExportControls.tsx), and [standalone document builder](../../src/components/noteDocument.ts).
 - [Chart tests](../../src/lib/markdownCharts.test.ts), [syntax and export guide](../features/charts-and-document-export.md), and [engine ADR](../adr/0003-markdown-chart-engine.md).
+
+## PR review regression checks
+
+- Export preserves GitHub callout labels, content, and links in HTML and PDF. MathML preserves the explicit zero thickness for a binomial and the normal bar for a fraction.
+- At 1280 px and DPR 2, a note with 32 charts used two live canvases and about 9.3 MiB of estimated pixel buffers both on open and after scrolling to the last chart. The export generated all 32 charts in note order using one temporary 760 × 380 canvas at a time.
+- With a production preview running, reproduce with `python scripts/smoke-chart-export.py --chromium /usr/bin/chromium`. The script uses Python Playwright, Chromium, and `pdftotext`.
