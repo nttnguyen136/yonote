@@ -20,13 +20,20 @@ Standards enforced during implementation and `/code-review`. See `GLOSSARY.md` f
   - Never call `/api/unlock`, `/api/notes`, `/api/shares`, or any D1/sync endpoint.
   - Persist offline workspace state, archive records, and attachments through `src/lib/offlineDatabase.ts` in IndexedDB. Treat the legacy `localStorage` snapshot as a read-only migration source. Use revision checks for writes and keep failed drafts recoverable.
   - Importing a Markdown file in Offline Mode must immediately create a persisted Offline Note opened in `View-only` mode (bypassing `LocalPreview`).
-- Async browser callbacks (`FileReader`, timers, `fetch`/promises) must guard against stale workspace transitions (`modeRef.current`) so callbacks that resolve after `Lock` or `Exit` never repopulate state.
+- Async work that can outlive a note or workspace transition must verify the active session or operation identity before applying results. Use the workspace generation for work that can survive `Lock` or `Exit` and guard note-specific updates by note ID or revision. Test a delayed response across the relevant transition when changing this path.
+- Verify migrations by reading back the new records and retain recoverable source data. Commit related note, history, Trash, and attachment records together. Cover stale tabs, quota or write failure, and recovery whenever changing this transaction path.
 
 ## Diagram Rendering & Viewport
 
 - Mermaid and PlantUML must render 100% in the browser; never send diagram source to the Worker, Kroki, PlantUML Server, or external services.
 - Keep Mermaid `securityLevel: 'strict'`. Block external file/URL includes in PlantUML (only bundled standard-library includes are allowed).
 - `src/components/DiagramViewport.tsx` owns zoom (25%–400%), mouse/touch/touchpad pan, pinch/`Ctrl+wheel` zoom, keyboard navigation, reset, and ARIA focus. Do not inline zoom/pan math into `LiveUmlWorkspace.tsx`.
+
+## Markdown Preview & Export
+
+- When introducing or changing a document export, test the exported document against the existing Preview features it claims to support. Include callout body text, footnote links, checklist state, and a representative equation whose meaning depends on MathML attributes. Assert the content and structure in the exported artifact.
+- Keep the export allowlist explicit. Preserve supported text, links, and semantic attributes through safe transformations. If an element cannot be represented faithfully, keep a readable fallback and disclose the omission in the export workflow.
+- For Markdown features that can repeat in one note, validate work and memory use across the whole note. Keep expensive rendering bounded or defer work for offscreen widgets. Test both first use after a production offline reload and a note with many instances when a new renderer needs lazy assets.
 
 ## React, TypeScript & Dependencies
 
@@ -36,6 +43,7 @@ Standards enforced during implementation and `/code-review`. See `GLOSSARY.md` f
 - Clean up timers, event listeners, object URLs, and async side effects.
 - Lazy-load heavy workspaces and editors; never make Mermaid or PlantUML an eager dependency of the application shell.
 - Do not add npm dependencies when Web APIs or existing libraries suffice.
+- When adding or upgrading a renderer or import/export dependency, check the lockfile and production audit. Rerun the affected rendering or portability flows after dependency changes, including any shared engine affected by an override.
 
 ## UI, Themes & Accessibility
 
@@ -51,3 +59,4 @@ Standards enforced during implementation and `/code-review`. See `GLOSSARY.md` f
 - Public shares must return `Cache-Control: no-store` and preserve 192-bit share ID entropy.
 - Database schema changes require a new numbered SQL file in `migrations/`; never mutate an already-applied migration.
 - Service worker may cache the application shell only—never cache, replay, or background-sync API requests/responses. Bump the cache version when changing cached assets.
+- Verify new lazy assets from a production build after service worker installation, with the origin server unavailable. Open the feature for the first time in that browser context and observe workspace API and external requests. Include generated CSS and fonts when the feature depends on them.

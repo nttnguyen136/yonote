@@ -22,6 +22,17 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên quyền riêng 
   - `src/styles.css` & `src/resizable-layout.css`: Stylesheet chính (có mục lục dòng ở đầu `src/styles.css`) và desktop flex/resizer layout.
   - `worker/index.ts` & `migrations/`: Cloudflare Worker API handlers và D1 migrations.
 
+## Quy trình làm việc theo Sprint
+
+- **Xác nhận điểm xuất phát.** Kiểm tra remote, trạng thái checkout và SHA hiện tại của nhánh đích. Khi review, lấy SHA head trên GitHub và so diff với base của PR. Nếu lịch sử PR và nhánh hiện hành khác nhau, ghi rõ SHA dùng để làm việc. Dùng worktree riêng để bảo toàn thay đổi sẵn có.
+- **Giữ một backlog.** Dùng [`docs/product/backlog.md`](docs/product/backlog.md) để theo dõi thứ tự, phạm vi và tiêu chí nghiệm thu. Tra cứu issue trước khi tạo, giữ mã hạng mục và liên kết issue với PR. Khi người dùng giới hạn ở một Sprint, dừng triển khai ở mốc đó và ghi rõ trạng thái phần thử nghiệm còn lại.
+- **Điều phối phần việc song song.** Chốt người phụ trách file hoặc module, SHA nền và bàn giao giao diện trước khi sửa phần dùng chung. Dùng thư mục cài dependency và cổng preview riêng khi các worktree chạy đồng thời. Chạy lại kiểm tra trên nhánh tích hợp sau khi giải quyết xung đột.
+- **Review theo hành vi.** Đối chiếu tiêu chí nghiệm thu với các luồng hiện có. Mỗi phát hiện cần mức độ, vị trí, tình huống, tác động và cách kiểm tra bản sửa. Ghi riêng lỗi đã tái hiện và rủi ro suy ra từ mã nguồn. Với lỗi hồi quy, thêm kiểm tra ở lớp có thể bắt lỗi bằng đầu vào đại diện.
+- **Kiểm tra trước và sau merge.** Xác nhận base, head, CI và điều kiện bảo vệ nhánh trước khi merge. Với PR phụ thuộc nhau, merge từ PR nền lên, cập nhật base của PR kế tiếp rồi kiểm tra lại diff, khả năng merge và CI. Sau khi merge, xác nhận commit trên nhánh đích và trạng thái CI sau merge.
+- **Bàn giao trạng thái đã xác minh.** Báo cáo riêng phần đã viết, đã kiểm tra, đang ở PR, đã merge và đã triển khai. Ghi rõ hạng mục chưa nghiệm thu, giới hạn theo từng workspace và quyết định ảnh hưởng đến thứ tự thực hiện.
+
+Các quy tắc này được rút ra từ [retro toàn phiên Sprint 1–4](docs/agents/workflow-retro.md).
+
 ## Lệnh kiểm tra bắt buộc
 
 Trước khi hoàn tất thay đổi code, luôn chạy:
@@ -30,8 +41,11 @@ Trước khi hoàn tất thay đổi code, luôn chạy:
 npm run typecheck
 npm test
 npm run build
+git diff --check
 ```
 
+- Ghi rõ commit đã kiểm tra, kết quả thực tế và hạng mục còn thiếu. Chạy lại các kiểm tra bị ảnh hưởng sau lần sửa code cuối. CI xanh xác nhận các bước CI đã chạy, còn tiêu chí nghiệm thu trên trình duyệt cần bằng chứng riêng khi áp dụng.
+- Khi kiểm tra production preview, xác nhận trang đang chạy đúng build trên đúng cổng. Ghi số bài kiểm thử riêng với số tệp test, và ghi rõ luồng nào dùng API giả lập.
 - Khi sửa UI/interaction: kiểm tra desktop & mobile, Light & Dark theme, keyboard navigation, console errors, và cả PlantUML + Mermaid nếu đụng tới Live Diagram.
 - Khi sửa Private Offline Mode: xác nhận không phát sinh request `/api/*`, vẫn render được diagram khi bật chế độ offline, và giữ nguyên dữ liệu sau khi F5 hoặc `Exit` rồi mở lại.
 
