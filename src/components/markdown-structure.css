@@ -1,0 +1,57 @@
+.markdown-body .markdown-toc {
+  margin: 0 0 1.2em;
+  padding: 0.35em 0.85em;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.markdown-toc > summary {
+  min-block-size: 2.75rem;
+  padding-block: 0.4em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.markdown-body .markdown-toc ul {
+  margin: 0 0 0.5em;
+  padding-inline-start: 1.1em;
+}
+
+.markdown-toc li[data-depth="1"] { margin-inline-start: 1em; }
+.markdown-toc li[data-depth="2"] { margin-inline-start: 2em; }
+.markdown-toc li[data-depth="3"],
+.markdown-toc li[data-depth="4"],
+.markdown-toc li[data-depth="5"] { margin-inline-start: 3em; }
+
+.markdown-body .markdown-heading-anchor {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  margin-inline-start: 0.35em;
+  font-size: 0.8em;
+  line-height: 1.5rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.markdown-body :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-block-start: 1em;
+}
+
+.markdown-body .markdown-table-scroll {
+  max-inline-size: 100%;
+  margin-block: 1.2em;
+  overflow-x: auto;
+}
+
+.markdown-body .markdown-table-scroll table {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  overflow: visible;
+}
+
+.markdown-body .markdown-table-scroll :is(th, td) {
+  max-inline-size: 34ch;
+}

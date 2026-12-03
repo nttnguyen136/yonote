@@ -24,6 +24,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Ở Cloud Mode, có nút bật/tắt **Auto-save** trên Topbar (mặc định tắt, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
 - Phát hiện conflict khi nhiều tab cùng sửa một note.
 - GitHub Flavored Markdown, Mermaid và PlantUML render ngay trong trình duyệt.
+- Preview hỗ trợ công thức KaTeX, GitHub callouts, tô màu và sao chép code, mục lục tự động, liên kết tiêu đề, YAML frontmatter và chú thích. Xem [cú pháp và ví dụ](docs/features/rich-markdown.md).
 - Public read-only link cho từng Cloud Note; có thể copy hoặc revoke ngay.
 - External CRUD API v1 dùng API key có scope, revoke, expiration và cursor pagination.
 - Responsive trên desktop, tablet và mobile; điều hướng bằng bàn phím, focus rõ và vùng bấm thân thiện với cảm ứng.
