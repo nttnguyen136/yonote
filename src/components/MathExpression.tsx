@@ -9,9 +9,14 @@ export function MathExpression({ source, display = false }: { source: string; di
   useEffect(() => {
     const target = host.current;
     const sourceElement = fallback.current;
-    if (!target || !sourceElement || source.length > MAX_EXPRESSION_LENGTH) return;
+    if (!target || !sourceElement) return;
+    if (source.length > MAX_EXPRESSION_LENGTH) {
+      target.removeAttribute('data-export-pending');
+      return;
+    }
 
     let active = true;
+    target.setAttribute('data-export-pending', '');
     void import('./mathRenderer').then(({ renderEquation }) => {
       if (!active) return;
       renderEquation(source, target, display);
@@ -19,6 +24,8 @@ export function MathExpression({ source, display = false }: { source: string; di
       target.hidden = false;
     }).catch(() => {
       if (active) target.replaceChildren();
+    }).finally(() => {
+      if (active) target.removeAttribute('data-export-pending');
     });
 
     return () => {
@@ -33,7 +40,7 @@ export function MathExpression({ source, display = false }: { source: string; di
   return (
     <Tag className={display ? 'markdown-equation markdown-equation-display' : 'markdown-equation'}>
       <code ref={fallback}>{source}</code>
-      <span ref={host} hidden />
+      <span ref={host} hidden data-export-pending={source.length <= MAX_EXPRESSION_LENGTH ? '' : undefined} />
     </Tag>
   );
 }

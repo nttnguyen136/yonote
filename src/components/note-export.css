@@ -1,0 +1,19 @@
+.note-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block-end: 0.65rem;
+}
+
+.note-export-actions button {
+  min-block-size: 2.75rem;
+}
+
+.note-print-frame {
+  position: fixed;
+  inset: 0 auto auto -10000px;
+  width: 816px;
+  height: 1056px;
+  border: 0;
+}
