@@ -13,3 +13,5 @@ Load KaTeX only when a math node is encountered, with trust disabled, bounded ex
 ## Consequences
 
 Ordinary notes use the common parser without executing the math or code engines. PWA installation downloads the built feature assets to support first use offline, so cache size grows independently of the initial JavaScript route. KaTeX, Lowlight, and the remark plugins use MIT licenses. Highlight.js uses BSD-3-Clause. Review those licenses and the dependency lockfile when updating the engines.
+
+The production dependency audit identified advisories in the initially selected KaTeX and existing Mermaid dependency trees. Sprint 1 upgrades to KaTeX 0.19.1 and Mermaid 12.4.1, with both Mermaid and the math parser using the same supported KaTeX version. The updated production dependency audit found zero known advisories. Mermaid adds a larger optional layout chunk, which is loaded on demand and included in the offline cache.

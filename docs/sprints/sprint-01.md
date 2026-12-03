@@ -10,10 +10,13 @@ The goal is to read and write richer Markdown in existing YONOTE notes, includin
 | Equations | Insert inline and display math from CodeMirror using keyboard, mouse, and touch. Valid math renders in local, cloud, imported, and shared notes. Invalid math keeps a readable fallback. KaTeX styles and fonts load after a fresh offline reload. |
 | Alerts and code | Exercise all five GitHub alert types, an ordinary quote, highlighted and unknown languages, and exact-source copy including whitespace. Mermaid and PlantUML continue to render locally. |
 | Navigation | Open the TOC and follow heading links in documents with nested, duplicate, accented, and non-Latin headings. Confirm built-in anchors and note navigation both work in an active workspace and a Public Share. |
-| Formatting | Check valid and malformed frontmatter, GFM footnotes and return links, task-list rendering, and wide tables. At mobile sizes, tables scroll horizontally within the note without moving the rest of the interface. |
+| Formatting | Check leading delimited frontmatter, unclosed delimiters, ordinary horizontal rules, GFM footnotes and return links, task-list rendering, and wide tables. At mobile sizes, tables scroll horizontally within the note without moving the rest of the interface. |
 | Safety | Verify raw note HTML stays inert, untrusted math cannot embed executable or externally fetched content, and rendered Markdown cannot inject arbitrary properties or navigation targets. |
 | Offline and responsive | Install the production PWA, wait for its cache to be ready, disable networking, reload into Private Offline Mode, and open a rich note for the first time. Confirm no API requests, no uncaught errors, and working controls on desktop and mobile in light and dark themes. |
 
 ## Results
 
-The baseline checkout passed type checking, tests, and a production build. Feature verification is pending Sprint 1 implementation.
+- Sprint 1 implementation is available for review. [Draft PR #35](https://github.com/nttnguyen136/yonote/pull/35)
+- The baseline passed type checking, tests, and a production build. The Sprint 1 branch passed all seven test files, including targeted tests for math, callouts, syntax highlighting, and document structure.
+- Production Chromium smoke at 390 px in Dark theme passed offline with the server stopped. KaTeX loaded locally, including both requested font files. Fenced code highlighted and Mermaid and PlantUML rendered. The smoke recorded zero workspace API or external service requests and no page or console errors.
+- Desktop and Public Share checks are pending in this report. The checklist above also tracks editor insert and clipboard interaction, reference navigation, and accessible layout across user surfaces.

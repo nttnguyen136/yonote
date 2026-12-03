@@ -15,6 +15,12 @@ const PUBLIC_SHELL_ASSETS = [
 ];
 
 export default defineConfig({
+  build: {
+    // Fonts use same-origin files so they work with the existing font CSP.
+    assetsInlineLimit(filePath) {
+      if (/\.(?:woff2?|ttf|otf)$/i.test(filePath)) return false;
+    },
+  },
   plugins: [
     react(),
     cloudflare(),

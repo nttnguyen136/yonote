@@ -1,13 +1,13 @@
 # Feature matrix
 
-Status reflects the [repository baseline](assessment.md). The [Product Backlog](backlog.md) records planned increments. Update this table alongside implementation and verification.
+The table tracks implementation against the [repository baseline](assessment.md). Work in a draft PR is listed as implemented with its verification coverage in the sprint report. [Product Backlog](backlog.md) · [Sprint 1 report](../sprints/sprint-01.md) · [Sprint 1 draft PR #35](https://github.com/nttnguyen136/yonote/pull/35)
 
-| Capability | Baseline status | Delivery |
+| Capability | Status | Tracking |
 | --- | --- | --- |
-| GFM tables, task lists, footnotes, and related formatting | GFM renderer present. Table layout and task-list interaction need focused work. | MD-04, ED-03, ED-04 |
-| Inline and block math, KaTeX, equation insertion | Missing | MD-02 |
-| GitHub callouts, fenced code highlighting, copy code | Missing | MD-03 |
-| Table of contents, heading anchors, YAML frontmatter | Missing | MD-04 |
+| GFM tables, task lists, footnotes, and related formatting | GFM support existed at baseline. Draft PR #35 adds mobile table scrolling and footnote navigation. Task interaction and table editing are planned. | MD-04, ED-03, ED-04 |
+| Inline and block math, KaTeX, equation insertion | Implemented in draft PR #35. Local styles and fonts verified offline. | MD-02 |
+| GitHub callouts, fenced code highlighting, copy code | Implemented in draft PR #35. Local highlighting verified offline. | MD-03 |
+| Table of contents, heading anchors, YAML frontmatter | Implemented in draft PR #35. Targeted structure tests passed. | MD-04 |
 | Source, Split, Reading, toolbar, keyboard, find/replace | Partial. CodeMirror, desktop split panes, mobile Edit/Preview tabs, and View-only already exist. | ED-01, ED-05, ED-06 |
 | Slash commands, command palette, templates, Quick Capture | Missing | ED-01, ED-02 |
 | Interactive checklists and Markdown table editor | Partial. Task lists render, with no note-editing interaction. | ED-03, ED-04 |

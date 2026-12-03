@@ -1,6 +1,6 @@
 # Repository assessment
 
-Baseline observed on December 3, 2026 at `f3edf90` in the local checkout and configured GitHub `main`. Historical PR [#19](https://github.com/nttnguyen136/yonote/pull/19) is marked merged. Its merge commit `d5cde45` was absent from the baseline, so its scope requires comparison before selecting or closing related work.
+Baseline observed on December 3, 2026 at `f3edf90` in the local checkout and configured GitHub `main`. GitHub marks the mobile redesign merged. Its merge commit `d5cde45` was absent from the baseline. The historical change includes mobile layout, draft recovery, and PWA asset preparation. Compare those changes and the associated browser acceptance before closing overlapping work. [Mobile redesign PR #19](https://github.com/nttnguyen136/yonote/pull/19) · [Browser acceptance issue #14](https://github.com/nttnguyen136/yonote/issues/14)
 
 | Area | Baseline | Implication |
 | --- | --- | --- |
@@ -15,3 +15,9 @@ Baseline observed on December 3, 2026 at `f3edf90` in the local checkout and con
 | PWA | The service worker caches the shell, discovers some JavaScript imports, and excludes API requests. Its discovery has no explicit coverage for lazy CSS and fonts. | Include production-emitted styles, fonts, and workers in offline validation when adding lazy features. |
 
 The baseline `npm run typecheck`, `npm test`, and `npm run build` passed. The build reported local secret configuration, Wrangler logging, and large diagram chunks. These findings establish a starting point for later sprint comparisons.
+
+## Open risks
+
+- The authenticated Cloud Mode list currently retrieves up to 500 full notes. Workspace-wide Cloud search and graph features need explicit pagination or visible incomplete results when the workspace exceeds this limit.
+- Browser-managed storage can be unavailable or evicted. Private Offline Mode recovery depends on verifiable, restorable backups and a user-visible failure path.
+- The README records that the repository's license is undecided. Review third-party licenses as packages enter the build.

@@ -45,7 +45,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(caches.open(CACHE_VERSION).then(async (cache) =>
-    (await cache.match(request)) || fetch(request),
-  ));
+  event.respondWith(caches.open(CACHE_VERSION).then(async (cache) => {
+    // Preload and module requests can have different Origin headers. The cache
+    // contains only fixed build assets, which are identical for every origin.
+    return (await cache.match(request, { ignoreVary: true })) || fetch(request);
+  }));
 });
