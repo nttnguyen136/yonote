@@ -97,6 +97,19 @@ function insertBlock(language: string, source: string): (view: EditorView) => bo
   };
 }
 
+function insertDisplayMath(view: EditorView): boolean {
+  const { from, to } = view.state.selection.main;
+  const source = view.state.sliceDoc(from, to) || 'E = mc^2';
+  const prefix = from === 0 || view.state.sliceDoc(Math.max(0, from - 2), from).endsWith('\n\n')
+    ? ''
+    : view.state.sliceDoc(from - 1, from) === '\n' ? '\n' : '\n\n';
+  const suffix = to === view.state.doc.length || view.state.sliceDoc(to, to + 2).startsWith('\n\n')
+    ? ''
+    : view.state.sliceDoc(to, to + 1) === '\n' ? '\n' : '\n\n';
+  const offset = prefix.length + 3;
+  return replaceSelection(view, `${prefix}$$\n${source}\n$$${suffix}`, offset, offset + source.length);
+}
+
 export const markdownActions: MarkdownAction[] = [
   {
     label: '↶',
@@ -189,6 +202,16 @@ export const markdownActions: MarkdownAction[] = [
     label: 'Task',
     title: 'Task list',
     run: prefixSelectedLines('- [ ] ', 'Task'),
+  },
+  {
+    label: 'ƒ(x)',
+    title: 'Insert inline math',
+    run: wrapSelection('$', '$', 'x^2'),
+  },
+  {
+    label: 'Σ',
+    title: 'Insert display math',
+    run: insertDisplayMath,
   },
   {
     label: 'Mermaid',

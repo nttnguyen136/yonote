@@ -1,0 +1,96 @@
+.markdown-body .markdown-callout {
+  --callout-color: var(--accent);
+  --callout-background: var(--accent-soft);
+  margin: 1.2em 0;
+  padding: .65em 1em;
+  border-inline-start: 3px solid var(--callout-color);
+  border-radius: 0 8px 8px 0;
+  background: var(--callout-background);
+}
+
+.markdown-body .markdown-callout-tip {
+  --callout-color: var(--success);
+  --callout-background: var(--success-soft);
+}
+
+.markdown-body .markdown-callout-important {
+  --callout-color: var(--offline);
+  --callout-background: var(--offline-soft);
+}
+
+.markdown-body .markdown-callout-warning {
+  --callout-color: var(--warning);
+  --callout-background: var(--warning-soft);
+}
+
+.markdown-body .markdown-callout-caution {
+  --callout-color: var(--danger-text);
+  --callout-background: var(--danger-soft);
+}
+
+.markdown-body .markdown-callout-title {
+  margin-top: 0;
+  color: var(--callout-color);
+  font-weight: 700;
+}
+
+.markdown-body .markdown-callout > :last-child { margin-bottom: 0; }
+
+.markdown-code-block {
+  margin: 1.2em 0;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.markdown-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 3px 8px 3px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .85em;
+}
+
+.markdown-code-language { margin-inline-end: auto; }
+
+.markdown-code-toolbar button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text);
+  background: transparent;
+}
+
+.markdown-code-toolbar button:hover { background: var(--surface-hover); }
+
+.markdown-body .markdown-code-block pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 10px 10px;
+  box-shadow: none;
+  overflow-wrap: normal;
+}
+
+.markdown-code-block .hljs-comment,
+.markdown-code-block .hljs-quote { color: var(--muted); }
+.markdown-code-block .hljs-keyword,
+.markdown-code-block .hljs-selector-tag,
+.markdown-code-block .hljs-built_in { color: var(--accent); }
+.markdown-code-block .hljs-string,
+.markdown-code-block .hljs-addition { color: var(--success); }
+.markdown-code-block .hljs-number,
+.markdown-code-block .hljs-literal { color: var(--warning); }
+.markdown-code-block .hljs-attr,
+.markdown-code-block .hljs-title,
+.markdown-code-block .hljs-section,
+.markdown-code-block .hljs-variable,
+.markdown-code-block .hljs-type { color: var(--offline); }
+.markdown-code-block .hljs-emphasis { font-style: italic; }
+.markdown-code-block .hljs-strong { font-weight: 700; }
