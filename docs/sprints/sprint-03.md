@@ -1,5 +1,7 @@
 # Sprint 3 · Storage and data reliability
 
+Implementation and review are tracked in [PR #68](https://github.com/nttnguyen136/yonote/pull/68), which builds on the Sprint 2 branch.
+
 ## Delivered
 
 | Issue | Result |

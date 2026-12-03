@@ -4,6 +4,10 @@ This file owns the sprint ordering, priority, estimates, and acceptance criteria
 
 P0 covers essential functionality and data integrity, P1 covers high-value productivity, P2 covers advanced capabilities, and P3 covers experiments. Points are relative estimates on a 1, 2, 3, 5, 8 scale. Split larger items into reviewable PRs before implementation.
 
+## Delivery status
+
+Sprint 1, Sprint 2, and Sprint 3 have implementation PRs open for review. The [feature matrix](feature-matrix.md) links to the sprint results and the mode-specific boundaries. [Sprint 1 PR #35](https://github.com/nttnguyen136/yonote/pull/35) · [Sprint 2 PR #67](https://github.com/nttnguyen136/yonote/pull/67) · [Sprint 3 PR #68](https://github.com/nttnguyen136/yonote/pull/68)
+
 ## GitHub epics
 
 | Epic | GitHub issue |
