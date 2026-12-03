@@ -439,6 +439,8 @@ export default function App() {
   const lock = useCallback(() => {
     workspaceGenerationRef.current++;
     modeRef.current = 'locked';
+    notesRef.current = [];
+    selectedIdRef.current = null;
     setMode('locked');
     setAppView('notes');
     setLiveUmlSource(DEFAULT_LIVE_UML_SOURCE);
@@ -596,7 +598,8 @@ export default function App() {
 
   const flushSave = useCallback(
     async (id: string) => {
-      if (mode !== 'online' || !token || inFlightRef.current.has(id) || !dirtyIdsRef.current.has(id)) return;
+      if (mode !== 'online' || modeRef.current !== 'online' || !token || inFlightRef.current.has(id) || !dirtyIdsRef.current.has(id)) return;
+      const generation = workspaceGenerationRef.current;
       const snapshot = notesRef.current.find((note) => note.id === id);
       if (!snapshot) return;
 
@@ -607,7 +610,7 @@ export default function App() {
 
       try {
         const saved = await updateNote(token, snapshot);
-        if (modeRef.current !== 'online') return;
+        if (generation !== workspaceGenerationRef.current) return;
         const latest = notesRef.current.find((note) => note.id === id);
         const changedWhileSaving = Boolean(
           latest &&
@@ -632,16 +635,18 @@ export default function App() {
         if (changedWhileSaving) dirtyIdsRef.current.add(id);
         if (selectedIdRef.current === id) setSaveState(changedWhileSaving ? 'unsaved' : 'saved');
       } catch (cause) {
-        if (modeRef.current !== 'online') return;
+        if (generation !== workspaceGenerationRef.current) return;
         dirtyIdsRef.current.add(id);
         if (selectedIdRef.current === id) {
           setSaveState(cause instanceof ApiError && cause.status === 409 ? 'conflict' : 'error');
           setGlobalError(handleApiFailure(cause, 'Unable to save the note.'));
         }
       } finally {
-        inFlightRef.current.delete(id);
-        if (modeRef.current === 'online' && autoSaveRef.current && dirtyIdsRef.current.has(id)) {
-          setEditSignal((value) => value + 1);
+        if (generation === workspaceGenerationRef.current) {
+          inFlightRef.current.delete(id);
+          if (modeRef.current === 'online' && autoSaveRef.current && dirtyIdsRef.current.has(id)) {
+            setEditSignal((value) => value + 1);
+          }
         }
       }
     },
@@ -846,30 +851,37 @@ export default function App() {
   }
 
   async function removeSelected() {
-    if (!selectedNote || effectiveViewOnly) return;
+    if (!selectedNote || effectiveViewOnly || offlineTransitionRef.current) return;
     if (!window.confirm(`Delete “${selectedNote.title}”?`)) return;
 
     if (isOfflineMode) {
-      const remaining = notes.filter((note) => note.id !== selectedNote.id);
-      setNotes(remaining);
-      setSelectedId(remaining[0]?.id ?? null);
-      setSaveState('offline');
-      setMobileView(remaining.length ? 'editor' : 'notes');
+      const current = getOfflineDraft();
+      const remaining = current.notes.filter((note) => note.id !== selectedNote.id);
+      try {
+        await commitOfflineWorkspace(current, { ...current, notes: remaining, selectedId: remaining[0]?.id ?? null });
+      } catch (cause) {
+        setGlobalError(cause instanceof Error ? cause.message : 'Unable to move the note to Trash.');
+      }
       return;
     }
 
     if (!token) return;
+    const generation = workspaceGenerationRef.current;
     try {
       await deleteNote(token, selectedNote.id);
+      if (generation !== workspaceGenerationRef.current) return;
       dirtyIdsRef.current.delete(selectedNote.id);
-      const remaining = notes.filter((note) => note.id !== selectedNote.id);
-      const nextSelectedId = remaining[0]?.id ?? null;
+      const remaining = notesRef.current.filter((note) => note.id !== selectedNote.id);
       setNotes(remaining);
+      if (selectedIdRef.current !== selectedNote.id) return;
+      const nextSelectedId = remaining[0]?.id ?? null;
       setSelectedId(nextSelectedId);
       setSaveState(resolveNoteSaveState('online', nextSelectedId, dirtyIdsRef.current));
       setMobileView(remaining.length ? 'editor' : 'notes');
     } catch (cause) {
-      setGlobalError(handleApiFailure(cause, 'Unable to delete the note.'));
+      if (generation === workspaceGenerationRef.current) {
+        setGlobalError(handleApiFailure(cause, 'Unable to delete the note.'));
+      }
     }
   }
 
@@ -1017,9 +1029,12 @@ export default function App() {
     }
 
     if (!token) return;
+    const generation = workspaceGenerationRef.current;
     if (shouldAutoFlushOnTransition(mode, autoSave, selectedId, dirtyIdsRef.current)) {
       await flushSave(selectedId);
     }
+
+    if (generation !== workspaceGenerationRef.current) return;
 
     setSavingLocalPreview(true);
     setGlobalError('');
@@ -1029,18 +1044,18 @@ export default function App() {
         title: localPreview.title,
         content: localPreview.content,
       });
-      if (modeRef.current !== 'online') return;
+      if (generation !== workspaceGenerationRef.current) return;
       setNotes((current) => [saved, ...current]);
       setSelectedId(saved.id);
       resetViewAndPreviewState();
       setSaveState('saved');
       setMobileView('editor');
     } catch (cause) {
-      if (modeRef.current !== 'online') return;
+      if (generation !== workspaceGenerationRef.current) return;
       setSaveState('error');
       setGlobalError(handleApiFailure(cause, 'Unable to save imported Markdown as a new note.'));
     } finally {
-      if (modeRef.current === 'online') {
+      if (generation === workspaceGenerationRef.current) {
         setSavingLocalPreview(false);
       }
     }
