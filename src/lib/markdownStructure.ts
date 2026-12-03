@@ -9,6 +9,13 @@ interface Heading {
   title: string;
 }
 
+export interface MarkdownOutlineEntry {
+  id: string;
+  title: string;
+  level: number;
+  sourceOffset: number | undefined;
+}
+
 function element(tagName: string, properties: Properties, children: ElementContent[]): Element {
   return { type: 'element', tagName, properties, children };
 }
@@ -106,6 +113,8 @@ export function rehypeMarkdownStructure() {
       nextSuffix.set(base, suffix + 1);
       ids.add(id);
       heading.properties.id = id;
+      heading.properties.dataMarkdownHeading = title;
+      heading.properties.dataMarkdownOffset = heading.position?.start.offset;
       heading.children.push(textElement('a', {
         className: ['markdown-heading-anchor'],
         href: `#${encodeURIComponent(id)}`,
@@ -125,6 +134,16 @@ export function rehypeMarkdownStructure() {
 
     addTableOfContents(tree, headings);
   };
+}
+
+export function readMarkdownOutline(root: HTMLElement | null): MarkdownOutlineEntry[] {
+  if (!root) return [];
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-markdown-heading]'), (heading) => ({
+    id: heading.id,
+    title: heading.dataset.markdownHeading ?? '',
+    level: Number(heading.tagName.slice(1)),
+    sourceOffset: heading.dataset.markdownOffset === undefined ? undefined : Number(heading.dataset.markdownOffset),
+  }));
 }
 
 export function scrollToMarkdownFragment(root: HTMLElement | null, hash: string): void {

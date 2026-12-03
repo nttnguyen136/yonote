@@ -55,3 +55,10 @@
 .markdown-body .markdown-table-scroll :is(th, td) {
   max-inline-size: 34ch;
 }
+
+.markdown-body .markdown-task-checkbox {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  vertical-align: middle;
+  cursor: pointer;
+}

@@ -36,6 +36,10 @@ import { ShareButton } from './components/ShareButton';
 import { SaveControls, useAutoSave } from './components/SaveControls';
 import { ThemeSelect } from './components/ThemeSelect';
 import { AppIcon } from './components/AppIcon';
+import { QuickCapture } from './components/QuickCapture';
+import type { NoteDraft } from './components/QuickCapture';
+import { MarkdownOutline } from './components/MarkdownOutline';
+import type { MarkdownOutlineEntry } from './lib/markdownStructure';
 import {
   canManualSaveNote,
   resolveNoteSaveState,
@@ -346,6 +350,7 @@ export default function App() {
   const [editSignal, setEditSignal] = useState(0);
   const [localPreview, setLocalPreview] = useState<LocalMarkdownPreview | null>(null);
   const [isLocalPreviewActive, setIsLocalPreviewActive] = useState(false);
+  const [outline, setOutline] = useState<{ noteId: string; entries: MarkdownOutlineEntry[] } | null>(null);
   const [isViewOnly, setIsViewOnly] = useState(() =>
     initialOffline.isActive ? initialOffline.isViewOnly : false,
   );
@@ -357,6 +362,7 @@ export default function App() {
   const { canInstall, install } = useInstallPrompt();
 
   const modeRef = useRef<WorkspaceMode>(mode);
+  const workspaceGenerationRef = useRef(0);
   const notesRef = useRef(notes);
   const selectedIdRef = useRef(selectedId);
   const dirtyIdsRef = useRef(new Set<string>());
@@ -423,9 +429,11 @@ export default function App() {
     setLocalPreview(null);
     setIsLocalPreviewActive(false);
     setIsViewOnly(false);
+    setOutline(null);
   }, []);
 
   const lock = useCallback(() => {
+    workspaceGenerationRef.current += 1;
     if (modeRef.current === 'offline') {
       const currentSaved = loadOfflineWorkspaceState();
       saveOfflineWorkspaceState({
@@ -687,6 +695,12 @@ export default function App() {
     }
   }
 
+  function applyChecklistEdit(content: string, expectedContent: string) {
+    const current = notesRef.current.find((note) => note.id === selectedIdRef.current);
+    if (!current || current.id !== selectedId || current.content !== expectedContent || effectiveViewOnly) return;
+    editSelected({ content });
+  }
+
   function selectNote(id: string) {
     if (shouldAutoFlushOnTransition(mode, autoSave, selectedId, dirtyIdsRef.current)) {
       void flushSave(selectedId);
@@ -698,33 +712,39 @@ export default function App() {
     setMobileView(isViewOnly ? 'preview' : 'editor');
   }
 
-  async function addNote() {
+  async function addNote(draft?: NoteDraft): Promise<boolean> {
     if (isOfflineMode) {
-      const note = createOfflineNote('Untitled offline note', '');
+      const note = createOfflineNote(draft?.title || 'Untitled offline note', draft?.content ?? '');
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
       setIsLocalPreviewActive(false);
       setIsViewOnly(false);
       setSaveState('offline');
       setMobileView('editor');
-      return;
+      return true;
     }
 
-    if (!token) return;
+    if (!token) return false;
+    const generation = workspaceGenerationRef.current;
     if (shouldAutoFlushOnTransition(mode, autoSave, selectedId, dirtyIdsRef.current)) {
       void flushSave(selectedId);
     }
     setGlobalError('');
     try {
-      const note = await createNote(token);
+      const note = await createNote(token, draft ? { title: draft.title || 'Untitled note', content: draft.content } : undefined);
+      if (workspaceGenerationRef.current !== generation || modeRef.current !== 'online') return false;
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
       setIsLocalPreviewActive(false);
       setIsViewOnly(false);
       setSaveState('saved');
       setMobileView('editor');
+      return true;
     } catch (cause) {
-      setGlobalError(handleApiFailure(cause, 'Unable to create a note.'));
+      if (workspaceGenerationRef.current === generation && modeRef.current === 'online') {
+        setGlobalError(handleApiFailure(cause, 'Unable to create a note.'));
+      }
+      return false;
     }
   }
 
@@ -1142,6 +1162,8 @@ export default function App() {
             </div>
           </div>
 
+          <QuickCapture onSave={addNote} />
+
           <div className="sidebar-search">
             <AppIcon name="search" />
             <input
@@ -1285,6 +1307,7 @@ export default function App() {
               </div>
               <Suspense fallback={<WorkspaceLoading label="Loading editor…" />}>
                 <MarkdownEditor
+                  key={selectedNote.id}
                   value={selectedNote.content}
                   onChange={(content) => editSelected({ content })}
                   theme={diagramTheme}
@@ -1433,6 +1456,12 @@ export default function App() {
                   : 'Markdown · Mermaid · PlantUML'}
             </span>
           </div>
+          {!activeLocalPreview && outline && outline.noteId === selectedNote?.id && (
+            <MarkdownOutline
+              entries={outline.entries}
+              onNavigate={(entry) => document.getElementById(entry.id)?.scrollIntoView({ block: 'start' })}
+            />
+          )}
           <div className="preview-scroll">
             {activeLocalPreview ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
@@ -1440,7 +1469,13 @@ export default function App() {
               </Suspense>
             ) : selectedNote ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
-                <MarkdownPreview content={selectedNote.content} theme={diagramTheme} />
+                <MarkdownPreview
+                  key={selectedNote.id}
+                  content={selectedNote.content}
+                  theme={diagramTheme}
+                  onTaskChange={effectiveViewOnly ? undefined : applyChecklistEdit}
+                  onOutlineChange={(entries) => setOutline({ noteId: selectedNote.id, entries })}
+                />
               </Suspense>
             ) : (
               <div className="empty-workspace">

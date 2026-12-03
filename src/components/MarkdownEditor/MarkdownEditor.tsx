@@ -1,13 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { basicSetup } from 'codemirror';
-import { markdown } from '@codemirror/lang-markdown';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { closeSearchPanel, search } from '@codemirror/search';
 import { Annotation, Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
-import { markdownActions, markdownKeymap } from './markdownCommands';
+import { MarkdownCommandPalette } from './MarkdownCommandPalette';
+import { MarkdownTableEditor, createMarkdownTableSession } from './MarkdownTableEditor';
+import type { MarkdownTableSession } from './MarkdownTableEditor';
+import { accessibleShortcut, displayShortcut, markdownActions, markdownKeymap } from './markdownCommands';
+import type { MarkdownAction } from './markdownCommands';
+import { slashCommands } from './markdownSlash';
 import { yonoteEditorTheme } from './markdownTheme';
 import './markdown-editor.css';
 
 const externalDocumentUpdate = Annotation.define<boolean>();
+const markdownSupport = markdown({ base: markdownLanguage });
+const paletteShortcut = 'Mod-Shift-p';
 
 export interface MarkdownEditorProps {
   value: string;
@@ -26,6 +34,20 @@ export function MarkdownEditor({
   autoFocus = false,
   readOnly = false,
 }: MarkdownEditorProps) {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tableSession, setTableSession] = useState<MarkdownTableSession | null>(null);
+  const actions = useMemo<MarkdownAction[]>(() => {
+    const [findAction, ...formatting] = markdownActions;
+    return [findAction, {
+      label: 'Table',
+      title: 'Markdown table',
+      keywords: 'grid rows columns',
+      run: (view) => {
+        setTableSession(createMarkdownTableSession(view));
+        return true;
+      },
+    }, ...formatting];
+  }, []);
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -44,7 +66,9 @@ export function MarkdownEditor({
       doc: value,
       extensions: [
         basicSetup,
-        markdown(),
+        markdownSupport,
+        markdownSupport.language.data.of({ autocomplete: slashCommands(actions) }),
+        search({ top: true }),
         EditorView.lineWrapping,
         editableCompartment.of([
           EditorState.readOnly.of(readOnly),
@@ -56,7 +80,17 @@ export function MarkdownEditor({
           spellcheck: 'true',
         }),
         placeholderCompartment.of(placeholderExtension(placeholder)),
-        keymap.of(markdownKeymap),
+        keymap.of([
+          {
+            key: paletteShortcut,
+            run: () => {
+              setPaletteOpen(true);
+              return true;
+            },
+            preventDefault: true,
+          },
+          ...markdownKeymap,
+        ]),
         yonoteEditorTheme,
         EditorView.updateListener.of((update) => {
           if (!update.docChanged) return;
@@ -110,6 +144,7 @@ export function MarkdownEditor({
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
+    closeSearchPanel(view);
     view.dispatch({
       effects: editableCompartment.reconfigure([
         EditorState.readOnly.of(readOnly),
@@ -128,31 +163,51 @@ export function MarkdownEditor({
     hostRef.current?.setAttribute('data-editor-theme', theme);
   }, [theme]);
 
+  function runAction(action: MarkdownAction) {
+    const view = viewRef.current;
+    if (view && (!view.state.readOnly || action.allowReadOnly)) action.run(view);
+  }
+
   return (
     <div className="markdown-editor-shell" data-editor-theme={theme}>
       <div className="markdown-editor-toolbar" role="toolbar" aria-label="Markdown formatting">
-        {markdownActions.map((action) => (
+        <button
+          type="button"
+          aria-label="Open command palette"
+          aria-haspopup="dialog"
+          aria-keyshortcuts={accessibleShortcut(paletteShortcut)}
+          title={`Command palette (${displayShortcut(paletteShortcut)})`}
+          onClick={() => setPaletteOpen(true)}
+        >
+          Commands
+        </button>
+        {actions.map((action) => (
           <button
             key={action.title}
             type="button"
-            title={`${action.title}${action.shortcut ? ` (${action.shortcut.replace('Mod', 'Ctrl/⌘')})` : ''}`}
+            title={`${action.title}${action.shortcut ? ` (${displayShortcut(action.shortcut)})` : ''}`}
             aria-label={action.title}
-            aria-keyshortcuts={action.shortcut?.replace('Mod', 'Control')}
+            aria-keyshortcuts={action.shortcut ? accessibleShortcut(action.shortcut) : undefined}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const view = viewRef.current;
-              if (view && !readOnly) action.run(view);
-            }}
-            disabled={readOnly}
+            onClick={() => runAction(action)}
+            disabled={readOnly && !action.allowReadOnly}
           >
             {action.label}
           </button>
         ))}
-        <span className="markdown-editor-shortcuts">
-          <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>F</kbd> search
-        </span>
       </div>
       <div ref={hostRef} className="markdown-editor-host" />
+      {paletteOpen && (
+        <MarkdownCommandPalette
+          actions={readOnly ? actions.filter(({ allowReadOnly }) => allowReadOnly) : actions}
+          onClose={() => setPaletteOpen(false)}
+          onRun={(action) => {
+            setPaletteOpen(false);
+            runAction(action);
+          }}
+        />
+      )}
+      {tableSession && <MarkdownTableEditor session={tableSession} onClose={() => setTableSession(null)} />}
     </div>
   );
 }

@@ -1,0 +1,40 @@
+.markdown-table-dialog {
+  width: min(54rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.markdown-table-dialog::backdrop { background: color-mix(in srgb, var(--text-strong) 45%, transparent); }
+.markdown-table-dialog h2 { margin: 0 0 .75rem; color: var(--text-strong); font-size: 1.15rem; }
+.markdown-table-dialog [role='alert'] { margin: .5rem 0; }
+.markdown-table-grid { max-height: 48dvh; overflow: auto; border: 1px solid var(--border); border-radius: 7px; }
+.markdown-table-grid table { width: 100%; border-collapse: collapse; }
+.markdown-table-grid th,
+.markdown-table-grid td { padding: .25rem; border: 1px solid var(--border); text-align: start; }
+.markdown-table-grid th { color: var(--text-strong); background: var(--surface-raised); }
+
+.markdown-table-dialog input,
+.markdown-table-dialog select,
+.markdown-table-dialog button {
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--bg-elevated);
+  font: inherit;
+}
+
+.markdown-table-dialog input { width: 100%; min-width: 8rem; }
+.markdown-table-dialog button { min-width: 44px; white-space: nowrap; }
+.markdown-table-dialog button:disabled { opacity: .5; }
+.markdown-table-dialog .markdown-table-apply { color: var(--text-strong); background: var(--accent-soft); border-color: var(--accent); }
+.markdown-table-column-actions,
+.markdown-table-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.markdown-table-footer { justify-content: flex-end; }

@@ -1,12 +1,33 @@
 import type { EditorView } from '@codemirror/view';
 import type { KeyBinding } from '@codemirror/view';
-import { redo, undo } from '@codemirror/commands';
+import { isolateHistory, redo, undo } from '@codemirror/commands';
+import { openSearchPanel } from '@codemirror/search';
 
 export interface MarkdownAction {
   label: string;
   title: string;
   shortcut?: string;
+  keywords?: string;
+  slash?: boolean;
+  allowReadOnly?: boolean;
   run: (view: EditorView) => boolean;
+}
+
+export function findMarkdownActions(actions: readonly MarkdownAction[], query: string) {
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  return actions.filter(({ title, keywords }) => {
+    const description = `${title} ${keywords ?? ''}`.toLowerCase();
+    return terms.every((term) => description.includes(term));
+  });
+}
+
+export function displayShortcut(shortcut: string) {
+  return shortcut.replace('Mod', 'Ctrl/⌘').replaceAll('-', '+');
+}
+
+export function accessibleShortcut(shortcut: string) {
+  const combo = shortcut.replaceAll('-', '+');
+  return `${combo.replace('Mod', 'Control')} ${combo.replace('Mod', 'Meta')}`;
 }
 
 function replaceSelection(
@@ -24,6 +45,7 @@ function replaceSelection(
       head: from + selectionEnd,
     },
     scrollIntoView: true,
+    annotations: isolateHistory.of('full'),
   });
   view.focus();
   return true;
@@ -56,7 +78,7 @@ function prefixSelectedLines(
   return (view) => {
     const { from, to } = view.state.selection.main;
     const firstLine = view.state.doc.lineAt(from);
-    const lastLine = view.state.doc.lineAt(to);
+    const lastLine = view.state.doc.lineAt(from < to ? to - 1 : to);
     const selected = view.state.sliceDoc(firstLine.from, lastLine.to) || placeholder;
     const insert = selected
       .split('\n')
@@ -74,6 +96,7 @@ function prefixSelectedLines(
         head: firstLine.from + insert.length,
       },
       scrollIntoView: true,
+      annotations: isolateHistory.of('full'),
     });
     view.focus();
     return true;
@@ -112,15 +135,26 @@ function insertDisplayMath(view: EditorView): boolean {
 
 export const markdownActions: MarkdownAction[] = [
   {
+    label: 'Find',
+    title: 'Find and replace',
+    shortcut: 'Mod-f',
+    keywords: 'search',
+    slash: false,
+    allowReadOnly: true,
+    run: openSearchPanel,
+  },
+  {
     label: '↶',
     title: 'Undo',
     shortcut: 'Mod-z',
+    slash: false,
     run: undo,
   },
   {
     label: '↷',
     title: 'Redo',
     shortcut: 'Mod-Shift-z',
+    slash: false,
     run: redo,
   },
   {
@@ -139,12 +173,14 @@ export const markdownActions: MarkdownAction[] = [
     label: 'B',
     title: 'Bold',
     shortcut: 'Mod-b',
+    keywords: 'strong',
     run: wrapSelection('**', '**', 'bold text'),
   },
   {
     label: 'I',
     title: 'Italic',
     shortcut: 'Mod-i',
+    keywords: 'emphasis',
     run: wrapSelection('*', '*', 'italic text'),
   },
   {
@@ -201,16 +237,19 @@ export const markdownActions: MarkdownAction[] = [
   {
     label: 'Task',
     title: 'Task list',
+    keywords: 'checkbox checklist',
     run: prefixSelectedLines('- [ ] ', 'Task'),
   },
   {
     label: 'ƒ(x)',
     title: 'Insert inline math',
+    keywords: 'latex equation formula',
     run: wrapSelection('$', '$', 'x^2'),
   },
   {
     label: 'Σ',
     title: 'Insert display math',
+    keywords: 'latex equation formula block',
     run: insertDisplayMath,
   },
   {
@@ -229,6 +268,6 @@ export const markdownKeymap: KeyBinding[] = markdownActions
   .filter((action): action is MarkdownAction & { shortcut: string } => Boolean(action.shortcut))
   .map((action) => ({
     key: action.shortcut,
-    run: action.run,
+    run: (view) => (action.allowReadOnly || !view.state.readOnly) && action.run(view),
     preventDefault: true,
   }));

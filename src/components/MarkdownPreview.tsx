@@ -6,7 +6,9 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { rehypeCallouts } from '../lib/markdownCallouts.ts';
 import { markdownSchema } from '../lib/markdownMath.ts';
-import { rehypeMarkdownStructure, scrollToMarkdownFragment } from '../lib/markdownStructure.ts';
+import { readMarkdownOutline, rehypeMarkdownStructure, scrollToMarkdownFragment } from '../lib/markdownStructure.ts';
+import type { MarkdownOutlineEntry } from '../lib/markdownStructure.ts';
+import { rehypeMarkdownTasks, setMarkdownTaskChecked } from '../lib/markdownTasks.ts';
 import { CodeBlock } from './CodeBlock';
 import { MathExpression } from './MathExpression';
 import { MermaidBlock } from './MermaidBlock';
@@ -28,21 +30,44 @@ function isLocalImage(source: string): boolean {
 export function MarkdownPreview({
   content,
   theme,
+  onTaskChange,
+  onOutlineChange,
 }: {
   content: string;
   theme: 'light' | 'dark';
+  onTaskChange?: (nextContent: string, expectedContent: string) => void;
+  onOutlineChange?: (entries: MarkdownOutlineEntry[]) => void;
 }) {
   const articleRef = useRef<HTMLElement>(null);
+  const previousOutline = useRef<MarkdownOutlineEntry[] | null>(null);
 
   useEffect(() => {
     if (articleRef.current) scrollToMarkdownFragment(articleRef.current, window.location.hash);
   }, []);
 
+  useEffect(() => {
+    if (!onOutlineChange) {
+      previousOutline.current = null;
+      return;
+    }
+
+    const outline = readMarkdownOutline(articleRef.current);
+    const previous = previousOutline.current;
+    const unchanged = previous?.length === outline.length && outline.every((entry, index) => {
+      const old = previous[index];
+      return old.id === entry.id && old.title === entry.title && old.level === entry.level && old.sourceOffset === entry.sourceOffset;
+    });
+    if (unchanged) return;
+
+    previousOutline.current = outline;
+    onOutlineChange(outline);
+  }, [content, onOutlineChange]);
+
   return (
     <article ref={articleRef} className="markdown-body">
       <ReactMarkdown
         remarkPlugins={[remarkFrontmatter, remarkGfm, remarkMath]}
-        rehypePlugins={[[rehypeSanitize, markdownSchema], rehypeCallouts, rehypeMarkdownStructure]}
+        rehypePlugins={[[rehypeSanitize, markdownSchema], rehypeCallouts, rehypeMarkdownStructure, rehypeMarkdownTasks]}
         skipHtml
         components={{
           pre({ node, children, ...props }) {
@@ -79,6 +104,27 @@ export function MarkdownPreview({
           img({ node: _node, src, alt, ...props }) {
             if (!src || !isLocalImage(src)) return alt ? <span>{alt}</span> : null;
             return <img {...props} src={src} alt={alt ?? ''} />;
+          },
+          input({ node, type, checked, disabled, ...props }) {
+            const offset = node?.data?.taskMarkerOffset;
+            const label = node?.data?.taskLabel;
+            const name = typeof label === 'string' && label ? label : 'Task';
+            if (!onTaskChange || type !== 'checkbox' || typeof offset !== 'number') {
+              return <input {...props} type={type} checked={checked} disabled={disabled} aria-label={name} />;
+            }
+            return (
+              <input
+                {...props}
+                className="markdown-task-checkbox"
+                type="checkbox"
+                checked={checked}
+                aria-label={name}
+                onChange={(event) => {
+                  const next = setMarkdownTaskChecked(content, offset, event.currentTarget.checked);
+                  if (next !== null && next !== content) onTaskChange(next, content);
+                }}
+              />
+            );
           },
         }}
       >
