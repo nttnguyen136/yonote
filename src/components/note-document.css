@@ -1,0 +1,20 @@
+:root { color-scheme: light; }
+body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #24292f; background: white; font: 16px/1.55 system-ui, sans-serif; overflow-wrap: anywhere; }
+.document-title { border-bottom: 1px solid #c6cbd1; padding-bottom: 0.35em; }
+pre, blockquote, figure, details { margin: 1em 0; padding: 0.75em; border: 1px solid #c6cbd1; }
+pre { white-space: pre-wrap; }
+img { display: block; max-width: 100%; height: auto; margin: 0.5em 0; object-fit: contain; }
+math { font-size: 1.1em; }
+table { width: 100%; margin: 1em 0; border-collapse: collapse; }
+th, td { border: 1px solid #c6cbd1; padding: 0.3em 0.5em; text-align: start; }
+caption { text-align: start; }
+a { color: #174e91; }
+@page { margin: 16mm; }
+@media print {
+  body { max-width: none; margin: 0; padding: 0; font-size: 11pt; }
+  h1, h2, h3, h4, h5, h6, caption, summary { break-after: avoid; }
+  tr, img, math { break-inside: avoid; }
+  thead { display: table-header-group; }
+  p { orphans: 3; widows: 3; }
+  img { max-height: 175mm; print-color-adjust: exact; }
+}

@@ -126,7 +126,7 @@ export function MermaidBlock({
       )}
       {rendering && svg && <div className="diagram-loading compact">Updating Mermaid preview…</div>}
       {!svg && !error && <div className="diagram-loading">Rendering Mermaid…</div>}
-      {svg && <div className="diagram mermaid-diagram" dangerouslySetInnerHTML={{ __html: svg }} />}
+      {svg && <div className="diagram mermaid-diagram" data-export-stale={error ? '' : undefined} dangerouslySetInnerHTML={{ __html: svg }} />}
     </>
   );
 }

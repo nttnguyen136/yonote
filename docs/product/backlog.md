@@ -54,6 +54,8 @@ Sprint 1, Sprint 2, and Sprint 3 have implementation PRs open for review. The [f
 
 ## Sprint 4 · Visualization and export
 
+See the [Sprint 4 report](../sprints/sprint-04.md) for implementation and verification.
+
 | ID | Item | Type | Priority / points | Depends on | Acceptance |
 | --- | --- | --- | --- | --- | --- |
 | [CH-01](https://github.com/nttnguyen136/yonote/issues/33) | Select a chart engine and define chart syntax | Spike | P1 / 3 | MD-01 | Compare Chart.js and ECharts using production bundle deltas, offline assets, accessibility, license, and maintenance. Document the chosen declarative CSV/JSON format and chart limits in an ADR. |

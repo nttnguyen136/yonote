@@ -1620,7 +1620,7 @@ export default function App() {
                 ? 'Memory only · Not saved to D1'
                 : isViewOnly
                   ? 'Editing locked · Switch to Edit to modify'
-                  : 'Markdown · Mermaid · PlantUML'}
+                  : 'Markdown · Diagrams · Charts'}
             </span>
           </div>
           {!activeLocalPreview && outline && outline.noteId === selectedNote?.id && (
@@ -1632,7 +1632,7 @@ export default function App() {
           <div className="preview-scroll">
             {activeLocalPreview ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
-                <MarkdownPreview content={activeLocalPreview.content} theme={diagramTheme} />
+                <MarkdownPreview content={activeLocalPreview.content} theme={diagramTheme} exportTitle={activeLocalPreview.title} />
               </Suspense>
             ) : selectedNote ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
@@ -1640,6 +1640,7 @@ export default function App() {
                   key={selectedNote.id}
                   content={selectedNote.content}
                   theme={diagramTheme}
+                  exportTitle={selectedNote.title}
                   onTaskChange={effectiveViewOnly ? undefined : applyChecklistEdit}
                   onOutlineChange={(entries) => setOutline({ noteId: selectedNote.id, entries })}
                   resolveAttachment={isOfflineMode ? readAttachment : undefined}
