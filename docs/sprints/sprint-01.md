@@ -16,7 +16,8 @@ The goal is to read and write richer Markdown in existing YONOTE notes, includin
 
 ## Results
 
-- Sprint 1 implementation is available for review. [Draft PR #35](https://github.com/nttnguyen136/yonote/pull/35)
+- Sprint 1 implementation is available for review. [PR #35](https://github.com/nttnguyen136/yonote/pull/35)
 - The baseline passed type checking, tests, and a production build. The Sprint 1 branch passed all seven test files, including targeted tests for math, callouts, syntax highlighting, and document structure.
 - Production Chromium smoke at 390 px in Dark theme passed offline with the server stopped. KaTeX loaded locally, including both requested font files. Fenced code highlighted and Mermaid and PlantUML rendered. The smoke recorded zero workspace API or external service requests and no page or console errors.
-- Desktop and Public Share checks are pending in this report. The checklist above also tracks editor insert and clipboard interaction, reference navigation, and accessible layout across user surfaces.
+- Desktop Chromium at 1,440 px in Light theme verified Public Share rendering using a mocked share response, heading deep links, footnote round trips, table of contents, exact clipboard text, equation insertion, and blocked external images. No API calls occurred in Private Offline Mode.
+- The final production cache contains 149 entries. A production dependency audit after updating KaTeX and Mermaid reported zero advisories.
