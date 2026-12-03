@@ -9,8 +9,11 @@ import { markdownSchema } from '../lib/markdownMath.ts';
 import { readMarkdownOutline, rehypeMarkdownStructure, scrollToMarkdownFragment } from '../lib/markdownStructure.ts';
 import type { MarkdownOutlineEntry } from '../lib/markdownStructure.ts';
 import { rehypeMarkdownTasks, setMarkdownTaskChecked } from '../lib/markdownTasks.ts';
+import { isLocalAttachmentReference, localAttachmentId } from '../lib/offlineAttachments.ts';
+import type { ResolveOfflineAttachment } from '../lib/offlineAttachments.ts';
 import { CodeBlock } from './CodeBlock';
 import { MathExpression } from './MathExpression';
+import { OfflineAttachment } from './OfflineAttachment';
 import { MermaidBlock } from './MermaidBlock';
 import { PlantUmlBlock } from './PlantUmlBlock';
 import './markdown-structure.css';
@@ -32,11 +35,13 @@ export function MarkdownPreview({
   theme,
   onTaskChange,
   onOutlineChange,
+  resolveAttachment,
 }: {
   content: string;
   theme: 'light' | 'dark';
   onTaskChange?: (nextContent: string, expectedContent: string) => void;
   onOutlineChange?: (entries: MarkdownOutlineEntry[]) => void;
+  resolveAttachment?: ResolveOfflineAttachment;
 }) {
   const articleRef = useRef<HTMLElement>(null);
   const previousOutline = useRef<MarkdownOutlineEntry[] | null>(null);
@@ -98,10 +103,22 @@ export function MarkdownPreview({
             );
           },
           a({ node: _node, href, ...props }) {
+            if (isLocalAttachmentReference(href)) {
+              const id = localAttachmentId(href);
+              return id
+                ? <OfflineAttachment id={id} label={String(props.children ?? '')} image={false} resolve={resolveAttachment} />
+                : <span>{props.children}</span>;
+            }
             if (href?.startsWith('#')) return <a {...props} href={href} />;
             return <a {...props} href={href} target="_blank" rel="noreferrer noopener" />;
           },
           img({ node: _node, src, alt, ...props }) {
+            if (isLocalAttachmentReference(src)) {
+              const id = localAttachmentId(src);
+              return id
+                ? <OfflineAttachment id={id} label={alt ?? ''} image resolve={resolveAttachment} />
+                : <span>{alt}</span>;
+            }
             if (!src || !isLocalImage(src)) return alt ? <span>{alt}</span> : null;
             return <img {...props} src={src} alt={alt ?? ''} />;
           },

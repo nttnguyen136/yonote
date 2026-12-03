@@ -7,7 +7,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên quyền riêng 
 Ứng dụng có hai workspace tách biệt hoàn toàn (xem định nghĩa thuật ngữ tại [`GLOSSARY.md`](GLOSSARY.md)):
 
 1. **Cloud Mode (`online`)**: Mở bằng `ACCESS_KEY`, lưu trữ trên Cloudflare D1, hỗ trợ public read-only share. Session token chỉ nằm trong bộ nhớ trang (refresh phải nhập lại key).
-2. **Private Offline Mode (`offline`)**: Không cần key, không gọi API/D1. Notes, trạng thái đọc (`isViewOnly`), và mã nguồn Live Diagram được lưu trong `localStorage` của trình duyệt (`src/lib/offlineStorage.ts`). Nhấn F5 tự động mở lại Offline Mode; bấm `Exit` quay về `UnlockScreen` nhưng vẫn giữ nguyên dữ liệu local.
+2. **Private Offline Mode (`offline`)**: Không cần key, không gọi API/D1. Notes, trạng thái đọc (`isViewOnly`), và mã nguồn Live Diagram được lưu trong IndexedDB (`src/lib/offlineDatabase.ts`). Dữ liệu `localStorage` cũ được giữ lại để khôi phục. Nhấn F5 tự động mở lại Offline Mode; bấm `Exit` lưu dữ liệu trước khi quay về `UnlockScreen`.
 
 ## Bản đồ điều hướng (Navigation Pointers)
 

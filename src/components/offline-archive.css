@@ -1,0 +1,58 @@
+.offline-archive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.offline-archive-actions > button {
+  min-height: 40px;
+}
+
+.offline-archive-dialog {
+  width: min(42rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  overflow: auto;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.offline-archive-dialog::backdrop {
+  background: color-mix(in srgb, var(--text-strong) 32%, transparent);
+}
+
+.offline-archive-dialog h2 {
+  margin-block-start: 0;
+}
+
+.offline-archive-list {
+  display: grid;
+  gap: .4rem;
+  margin-inline: 0;
+  padding-inline: 0;
+  list-style: none;
+}
+
+.offline-archive-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.offline-archive-preview pre {
+  max-height: min(20rem, 45dvh);
+  padding: .75rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-raised);
+  border-radius: .5rem;
+}
+
+.offline-archive-close {
+  margin-top: 1rem;
+}

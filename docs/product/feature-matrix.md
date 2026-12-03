@@ -29,3 +29,9 @@ The table tracks implementation against the [repository baseline](assessment.md)
 | Scoped MCP tools and client guides | Partial. External API v1 supplies scoped notes CRUD and title search. | AI-01, AI-02 |
 | Optional AI and local semantic search | Missing | AI-03 |
 | Encrypted workspace, protected backups, automatic lock and sensitive notes | Partial. Cloud Mode already has session lock and scoped API keys. | PS-01–PS-03 |
+
+## Implementation through Sprint 3
+
+- [Sprint 1](https://github.com/nttnguyen136/yonote/pull/35) adds rich Markdown, document navigation, and offline renderer assets.
+- [Sprint 2](../sprints/sprint-02.md) adds commands, capture, built-in templates, checklist editing, the outline, Markdown tables, and improved Find and Replace.
+- [Sprint 3](../sprints/sprint-03.md) adds transactional IndexedDB storage, recovery, attachments, JSON backup and restore, and bulk Markdown and ZIP portability. The report records which features are available in each workspace mode.

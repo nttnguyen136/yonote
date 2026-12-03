@@ -18,7 +18,7 @@ Standards enforced during implementation and `/code-review`. See `GLOSSARY.md` f
   - Preserve optimistic concurrency (`version` / conflict detection) when updating notes, and flush pending saves before creating a public share.
 - **Private Offline Mode**:
   - Never call `/api/unlock`, `/api/notes`, `/api/shares`, or any D1/sync endpoint.
-  - Persist offline workspace state (`notes`, `selectedId`, `isViewOnly`, `appView`, `liveUmlSource`, `liveMermaidSource`, `isActive`) exclusively via `src/lib/offlineStorage.ts` in browser `localStorage`.
+  - Persist offline workspace state, archive records, and attachments through `src/lib/offlineDatabase.ts` in IndexedDB. Treat the legacy `localStorage` snapshot as a read-only migration source. Use revision checks for writes and keep failed drafts recoverable.
   - Importing a Markdown file in Offline Mode must immediately create a persisted Offline Note opened in `View-only` mode (bypassing `LocalPreview`).
 - Async browser callbacks (`FileReader`, timers, `fetch`/promises) must guard against stale workspace transitions (`modeRef.current`) so callbacks that resolve after `Lock` or `Exit` never repopulate state.
 

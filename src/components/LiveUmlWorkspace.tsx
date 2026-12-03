@@ -4,6 +4,7 @@ import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
+  ReactNode,
 } from 'react';
 import type { ThemePreference } from '../lib/types';
 import { DiagramViewport } from './DiagramViewport';
@@ -187,6 +188,8 @@ interface LiveUmlWorkspaceProps {
   onThemeChange: (theme: ThemePreference) => void;
   onClose: () => void;
   onExit: () => void;
+  storageNotice?: ReactNode;
+  savingLocally?: boolean;
   canInstall: boolean;
   onInstall: () => Promise<void>;
 }
@@ -218,6 +221,8 @@ export function LiveUmlWorkspace({
   onThemeChange,
   onClose,
   onExit,
+  storageNotice,
+  savingLocally,
   canInstall,
   onInstall,
 }: LiveUmlWorkspaceProps) {
@@ -418,7 +423,9 @@ export function LiveUmlWorkspace({
       <div className="offline-banner live-uml-banner">
         <span className="offline-banner-icon" aria-hidden="true">◎</span>
         <span><strong>Local rendering</strong> · Source is saved locally in this browser and never reaches an API or D1.</span>
+        {savingLocally && <span role="status">Saving…</span>}
       </div>
+      {storageNotice}
 
       <section className="live-uml-toolbar" aria-label="Diagram controls">
         <nav className="live-diagram-language-tabs" aria-label="Diagram language">
