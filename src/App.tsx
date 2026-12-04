@@ -399,6 +399,7 @@ export default function App() {
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [savingLocalPreview, setSavingLocalPreview] = useState(false);
+  const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialLayout.sidebarCollapsed);
   const [editorRatio, setEditorRatio] = useState(initialLayout.editorRatio);
   const { preference: themePreference, diagramTheme, setPreference: setThemePreference } = useTheme();
@@ -1001,6 +1002,7 @@ export default function App() {
   const selectedNote = notes.find((note) => note.id === selectedId) ?? null;
   const activeLocalPreview = isLocalPreviewActive ? localPreview : null;
   const effectiveViewOnly = Boolean(activeLocalPreview) || isViewOnly;
+  const isSelectedTitleEditing = Boolean(selectedNote && editingTitleId === selectedNote.id);
 
   const filteredNotes = useMemo(() => {
     const query = deferredSearch.trim().toLocaleLowerCase('vi-VN');
@@ -1498,23 +1500,34 @@ export default function App() {
         </nav>
 
         <div className="topbar-actions">
-          <SaveControls
-            mode={mode}
-            saveState={isOfflineMode
-              ? (offlineFailure?.conflict ? 'conflict' : offlineFailure ? 'error' : offlineActivity === 'saving' ? 'saving' : 'offline')
-              : saveState}
-            autoSave={autoSave}
-            canManualSave={canManualSaveNote(
-              mode,
-              Boolean(selectedNote),
-              isLocalPreviewActive,
-              saveState,
+          <div className={`topbar-status-column ${isOfflineMode ? 'is-stacked' : ''}`}>
+            <SaveControls
+              mode={mode}
+              saveState={isOfflineMode
+                ? (offlineFailure?.conflict ? 'conflict' : offlineFailure ? 'error' : offlineActivity === 'saving' ? 'saving' : 'offline')
+                : saveState}
+              autoSave={autoSave}
+              canManualSave={canManualSaveNote(
+                mode,
+                Boolean(selectedNote),
+                isLocalPreviewActive,
+                saveState,
+              )}
+              onToggleAutoSave={toggleAutoSave}
+              onManualSave={() => {
+                if (selectedId) void flushSave(selectedId);
+              }}
+            />
+            {isOfflineMode && (
+              <span
+                className="offline-mode-indicator"
+                aria-label="Private Offline Mode. Notes and diagrams are saved locally in this browser. Nothing is sent to D1."
+                title="Private Offline Mode · Notes and diagrams are saved locally in this browser. Nothing is sent to D1."
+              >
+                <AppIcon name="offline" /><span>Offline</span>
+              </span>
             )}
-            onToggleAutoSave={toggleAutoSave}
-            onManualSave={() => {
-              if (selectedId) void flushSave(selectedId);
-            }}
-          />
+          </div>
           {canInstall && <button className="ghost-button quiet topbar-desktop-action" type="button" onClick={() => void install()}>Install</button>}
           <div className="topbar-desktop-action"><ThemeSelect compact value={themePreference} onChange={setThemePreference} /></div>
           <button className="ghost-button topbar-desktop-action" type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
@@ -1535,12 +1548,6 @@ export default function App() {
         </div>
       </header>
 
-      {isOfflineMode && (
-        <div className="offline-banner" inert={Boolean(focusedPanel)}>
-          <AppIcon name="offline" />
-          <span><strong>Private Offline Mode</strong> · Notes and diagrams are saved locally in this browser. Nothing is sent to D1.</span>
-        </div>
-      )}
       <div inert={Boolean(focusedPanel)}>{isOfflineMode && offlineRecovery}</div>
       {!isOfflineMode && cloudLockDialog}
       {globalError && <div className="global-error" role="alert" inert={Boolean(focusedPanel)}>{globalError}</div>}
@@ -1636,6 +1643,54 @@ export default function App() {
                 </button>
               </div>
             </div>
+            <div className="sidebar-heading-actions">
+              <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
+              <details className="sidebar-tools" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
+                <summary aria-label="Workspace tools" title="Workspace tools"><AppIcon name="more" /></summary>
+                <div className="sidebar-tools-content">
+                  <div className="sidebar-tools-section">
+                    <button
+                      className="ghost-button compact button-with-icon sidebar-import-button"
+                      type="button"
+                      aria-label="Import Markdown file"
+                      title={isOfflineMode ? 'Import one Markdown file as a view-only Offline Note' : 'Import one Markdown file as a view-only preview'}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <AppIcon name="upload" /><span>{isOfflineMode ? 'Import one file' : 'Import as preview'}</span>
+                    </button>
+                    <QuickCapture onSave={addNote} />
+                  </div>
+                  {offlineDraft && (
+                    <>
+                      <div className="sidebar-tools-section">
+                        <WorkspaceBackupControls getCurrentState={getOfflineDraft} onRestore={restoreOfflineBackup} readArchive={readArchive} />
+                      </div>
+                      <div className="sidebar-tools-section">
+                        <OfflineArchiveControls
+                          selectedNote={selectedNote}
+                          listHistory={listHistory}
+                          listTrash={listTrash}
+                          onRestoreVersion={restoreOfflineVersion}
+                          onRecoverNote={recoverOfflineNote}
+                          onDeleteTrashedNote={deleteTrashedNote}
+                          onEmptyTrash={emptyTrash}
+                        />
+                      </div>
+                      <div className="sidebar-tools-section"><OfflineStorageUsage /></div>
+                      <div className="sidebar-tools-section">
+                        <BulkMarkdownControls
+                          notes={offlineDraft.notes}
+                          diagrams={{ liveUmlSource: offlineDraft.liveUmlSource, liveMermaidSource: offlineDraft.liveMermaidSource }}
+                          onImport={importMarkdownBatch}
+                          readAttachments={readExportAttachments}
+                        />
+                      </div>
+                    </>
+                  )}
+                  {!isOfflineMode && <div className="sidebar-tools-section"><BulkMarkdownControls notes={notes} /></div>}
+                </div>
+              </details>
+            </div>
             <div className="sidebar-search">
               <AppIcon name="search" />
               <input
@@ -1649,46 +1704,7 @@ export default function App() {
                 <button type="button" aria-label="Clear search" title="Clear search" onClick={() => setSearch('')}><AppIcon name="x" /></button>
               )}
             </div>
-            <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
           </div>
-
-          <details className="sidebar-tools" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
-            <summary>Workspace tools</summary>
-            <div className="sidebar-tools-content">
-              <button
-                className="ghost-button compact button-with-icon sidebar-import-button"
-                type="button"
-                aria-label="Import Markdown file"
-                title={isOfflineMode ? 'Import one Markdown file as a view-only Offline Note' : 'Import one Markdown file as a view-only preview'}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <AppIcon name="upload" /><span>{isOfflineMode ? 'Import one file' : 'Import as preview'}</span>
-              </button>
-              <QuickCapture onSave={addNote} />
-              {offlineDraft && (
-                <>
-                  <WorkspaceBackupControls getCurrentState={getOfflineDraft} onRestore={restoreOfflineBackup} readArchive={readArchive} />
-                  <OfflineArchiveControls
-                    selectedNote={selectedNote}
-                    listHistory={listHistory}
-                    listTrash={listTrash}
-                    onRestoreVersion={restoreOfflineVersion}
-                    onRecoverNote={recoverOfflineNote}
-                    onDeleteTrashedNote={deleteTrashedNote}
-                    onEmptyTrash={emptyTrash}
-                  />
-                  <OfflineStorageUsage />
-                  <BulkMarkdownControls
-                    notes={offlineDraft.notes}
-                    diagrams={{ liveUmlSource: offlineDraft.liveUmlSource, liveMermaidSource: offlineDraft.liveMermaidSource }}
-                    onImport={importMarkdownBatch}
-                    readAttachments={readExportAttachments}
-                  />
-                </>
-              )}
-              {!isOfflineMode && <BulkMarkdownControls notes={notes} />}
-            </div>
-          </details>
 
           <div className="note-list">
             {localPreview && (
@@ -1762,7 +1778,6 @@ export default function App() {
             <>
               <div className="document-toolbar">
                 <div className="document-title-field">
-
                   <span className="title-input-wrap">
                     <input
                       id="note-title-input"
@@ -1775,14 +1790,26 @@ export default function App() {
                       onChange={(event: ChangeEvent<HTMLInputElement>) => editSelected({ title: event.target.value })}
                       aria-label="Note title"
                       maxLength={200}
-                      readOnly={effectiveViewOnly}
+                      readOnly={effectiveViewOnly || !isSelectedTitleEditing}
+                      onBlur={(event) => {
+                        const titleField = event.currentTarget.closest('.document-title-field');
+                        if (!titleField?.contains(event.relatedTarget)) setEditingTitleId(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === 'Escape') {
+                          event.preventDefault();
+                          setEditingTitleId(null);
+                          titleInputRef.current?.blur();
+                        }
+                      }}
                     />
-                    {selectedNote.title && !effectiveViewOnly && (
+                    {isSelectedTitleEditing && selectedNote.title && !effectiveViewOnly && (
                       <button
                         className="title-clear-button"
                         type="button"
                         aria-label="Clear note title"
                         title="Clear title"
+                        onPointerDown={(event) => event.preventDefault()}
                         onClick={() => {
                           editSelected({ title: '' });
                           titleInputRef.current?.focus();
@@ -1792,6 +1819,30 @@ export default function App() {
                       </button>
                     )}
                   </span>
+                  {!effectiveViewOnly && (
+                    <button
+                      className={`title-edit-button ${isSelectedTitleEditing ? 'is-editing' : ''}`}
+                      type="button"
+                      aria-label={isSelectedTitleEditing ? 'Finish editing title' : 'Edit note title'}
+                      title={isSelectedTitleEditing ? 'Finish editing title' : 'Edit note title'}
+                      onClick={() => {
+                        if (isSelectedTitleEditing) {
+                          setEditingTitleId(null);
+                          titleInputRef.current?.blur();
+                          return;
+                        }
+                        setEditingTitleId(selectedNote.id);
+                        window.requestAnimationFrame(() => {
+                          titleInputRef.current?.focus();
+                          titleInputRef.current?.select();
+                        });
+                      }}
+                    >
+                      <AppIcon name="edit" />
+                    </button>
+                  )}
+                </div>
+                <div className="document-actions" aria-label="Note actions">
                   <button
                     ref={editorFocusTriggerRef}
                     className="focus-toggle"
@@ -1803,8 +1854,6 @@ export default function App() {
                   >
                     <AppIcon name="expand" /><span>Focus</span>
                   </button>
-                </div>
-                <div className="document-actions" aria-label="Note actions">
                   <details className="note-actions-more" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
                     <summary aria-label="Note actions" title="Note actions"><AppIcon name="more" /><span>More</span></summary>
                     <div className="note-actions-menu">
@@ -1819,10 +1868,6 @@ export default function App() {
                     </div>
                   </details>
                 </div>
-              </div>
-              <div className="panel-heading editor-heading">
-                <strong>Markdown</strong>
-
               </div>
               <Suspense fallback={<WorkspaceLoading label="Loading editor…" />}>
                 <MarkdownEditor

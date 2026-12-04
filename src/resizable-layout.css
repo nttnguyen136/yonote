@@ -16,9 +16,13 @@
 }
 
 .sidebar-collapse-button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 0;
+  line-height: 0;
 }
+.sidebar-collapse-button .app-icon { display: block; width: 16px; height: 16px; }
 
 .sidebar-collapse-button:hover,
 .sidebar-restore-button:hover {
@@ -154,8 +158,6 @@ body.yonote-resizing * {
 }
 
 @media (max-width: 900px) {
-  .sidebar-collapse-button,
-  .sidebar-restore-rail,
   .workspace-resizer {
     display: none !important;
   }
@@ -187,4 +189,34 @@ body.yonote-resizing * {
     color: var(--text-strong);
     background: var(--surface-raised);
   }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .workspace.sidebar-collapsed {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace.sidebar-collapsed > .sidebar { display: none; }
+
+  .workspace.sidebar-collapsed:not(.is-focused) > .sidebar-restore-rail {
+    position: absolute;
+    z-index: 6;
+    inset: 8px auto auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+  }
+
+  .sidebar-restore-button { width: 32px; height: 32px; }
+}
+
+@media (max-width: 767px) {
+  .sidebar-collapse-button,
+  .sidebar-restore-rail { display: none !important; }
 }

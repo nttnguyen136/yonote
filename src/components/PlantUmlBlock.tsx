@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const RENDER_TIMEOUT_MS = 15_000;
-const PLANTUML_MODULE_URL = '/plantuml/plantuml.js';
+const PLANTUML_MODULE_PATH = '/plantuml/plantuml.js';
 const RENDER_HOST_ID = 'yonote-plantuml-render-host';
 
 type RenderState = 'loading' | 'ready' | 'error';
@@ -70,7 +70,8 @@ function loadViz(): Promise<void> {
 
 async function loadEngine(): Promise<PlantUmlModule> {
   await loadViz();
-  enginePromise ??= (import(/* @vite-ignore */ PLANTUML_MODULE_URL) as Promise<PlantUmlModule>).catch((cause) => {
+  const moduleUrl = new URL(PLANTUML_MODULE_PATH, window.location.href).href;
+  enginePromise ??= (import(/* @vite-ignore */ moduleUrl) as Promise<PlantUmlModule>).catch((cause) => {
     enginePromise = null;
     throw cause;
   });

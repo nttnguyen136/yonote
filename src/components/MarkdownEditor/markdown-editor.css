@@ -13,8 +13,8 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 8px;
+  gap: 3px;
+  padding: 4px 7px;
   position: relative;
   z-index: 5;
   overflow: visible;
@@ -28,7 +28,7 @@
   min-width: 30px;
   min-height: 28px;
   flex: 0 0 auto;
-  padding: 4px 8px;
+  padding: 3px 6px;
   border: 1px solid transparent;
   border-radius: 7px;
   color: var(--muted);
