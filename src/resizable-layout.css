@@ -68,7 +68,7 @@ body.yonote-resizing * {
     display: none;
   }
 
-  .workspace.sidebar-collapsed > .sidebar-restore-rail {
+  .workspace.sidebar-collapsed:not(.is-focused) > .sidebar-restore-rail {
     display: flex;
     flex: 0 0 42px;
     align-self: stretch;

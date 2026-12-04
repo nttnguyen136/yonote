@@ -34,7 +34,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Sáu lựa chọn theme: System, Light, Dark, Midnight, Sepia và Forest.
 - Cài đặt như PWA; application shell dùng được sau lần mở online đầu tiên.
 - CodeMirror 6 cho Markdown và diagram source, gồm tìm kiếm, undo/redo, line numbers, fold, bracket matching, phím tắt và toolbar định dạng.
-- [Command Palette, Slash Commands và Find and Replace](docs/features/editor-commands.md), [Quick Capture và mẫu ghi chú](docs/features/quick-capture.md), [checklists và outline](docs/features/editor-checklists-and-outline.md), cùng [trình sửa bảng Markdown](docs/features/markdown-table-editor.md).
+- [Command Palette, Slash Commands và Find and Replace](docs/features/editor-commands.md), [Quick Capture và mẫu ghi chú](docs/features/quick-capture.md), [checklist và mục lục Contents](docs/features/editor-checklists-and-outline.md), cùng [trình sửa bảng Markdown](docs/features/markdown-table-editor.md).
 - Live Diagram cho Mermaid và PlantUML trong cả hai workspace, với split pane có thể resize và canvas hỗ trợ zoom, pan, fit, fullscreen. Diagram được render trong trình duyệt. Mã nguồn trong Cloud Mode tồn tại trong phiên hiện tại, còn Private Offline Mode lưu nguồn vào IndexedDB.
 
 ## Hai chế độ dữ liệu

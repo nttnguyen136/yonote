@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { basicSetup } from 'codemirror';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { closeSearchPanel, search } from '@codemirror/search';
@@ -9,6 +10,7 @@ import { MarkdownTableEditor, createMarkdownTableSession } from './MarkdownTable
 import type { MarkdownTableSession } from './MarkdownTableEditor';
 import { accessibleShortcut, displayShortcut, markdownActions, markdownKeymap } from './markdownCommands';
 import type { MarkdownAction } from './markdownCommands';
+import { createMarkdownSearchPanel } from './markdownSearchPanel';
 import { slashCommands } from './markdownSlash';
 import { yonoteEditorTheme } from './markdownTheme';
 import './markdown-editor.css';
@@ -17,7 +19,12 @@ const externalDocumentUpdate = Annotation.define<boolean>();
 const markdownSupport = markdown({ base: markdownLanguage });
 const paletteShortcut = 'Mod-Shift-p';
 
+export interface MarkdownEditorHandle {
+  keepCaretVisibleOnResize: () => void;
+}
+
 export interface MarkdownEditorProps {
+  ref?: Ref<MarkdownEditorHandle>;
   value: string;
   onChange: (value: string) => void;
   theme: 'light' | 'dark';
@@ -27,6 +34,7 @@ export interface MarkdownEditorProps {
 }
 
 export function MarkdownEditor({
+  ref,
   value,
   onChange,
   theme,
@@ -53,10 +61,26 @@ export function MarkdownEditor({
   const toolbarRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const moreSummaryRef = useRef<HTMLElement>(null);
+  const paletteFromAddRef = useRef(false);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const editableCompartment = useRef(new Compartment()).current;
   const placeholderCompartment = useRef(new Compartment()).current;
+
+  useImperativeHandle(ref, () => ({
+    keepCaretVisibleOnResize() {
+      const view = viewRef.current;
+      if (!view?.hasFocus || view.state.readOnly) return;
+
+      const { head } = view.state.selection.main;
+      const caret = view.coordsAtPos(head);
+      const viewport = view.scrollDOM.getBoundingClientRect();
+      if (!caret || caret.bottom <= viewport.top || caret.top >= viewport.bottom ||
+        caret.right < viewport.left || caret.left > viewport.right) return;
+
+      view.dispatch({ effects: EditorView.scrollIntoView(head, { y: 'nearest' }) });
+    },
+  }), []);
 
   useEffect(() => {
     const toolbar = toolbarRef.current;
@@ -97,7 +121,7 @@ export function MarkdownEditor({
         basicSetup,
         markdownSupport,
         markdownSupport.language.data.of({ autocomplete: slashCommands(actions) }),
-        search({ top: true }),
+        search({ createPanel: createMarkdownSearchPanel }),
         EditorView.lineWrapping,
         editableCompartment.of([
           EditorState.readOnly.of(readOnly),
@@ -107,12 +131,14 @@ export function MarkdownEditor({
           'aria-label': 'Markdown content',
           'aria-multiline': 'true',
           spellcheck: 'true',
+          tabindex: '0',
         }),
         placeholderCompartment.of(placeholderExtension(placeholder)),
         keymap.of([
           {
             key: paletteShortcut,
             run: () => {
+              paletteFromAddRef.current = false;
               setPaletteOpen(true);
               return true;
             },
@@ -197,6 +223,11 @@ export function MarkdownEditor({
     if (view && (!view.state.readOnly || action.allowReadOnly)) action.run(view);
   }
 
+  function dismissAddMenu() {
+    moreMenuRef.current?.removeAttribute('open');
+    moreSummaryRef.current?.focus();
+  }
+
   return (
     <div className="markdown-editor-shell" data-editor-theme={theme}>
       <div ref={toolbarRef} className="markdown-editor-toolbar" role="toolbar" aria-label="Markdown formatting">
@@ -221,59 +252,56 @@ export function MarkdownEditor({
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || !moreMenuRef.current?.open) return;
             event.preventDefault();
-            moreMenuRef.current.removeAttribute('open');
-            moreSummaryRef.current?.focus();
+            dismissAddMenu();
           }}
         >
           <summary ref={moreSummaryRef} aria-label="Add formatting and editing actions" title="Add formatting and editing actions"><span aria-hidden="true">+</span><span className="markdown-toolbar-add-label">Add</span></summary>
           <div className="markdown-toolbar-menu">
-            <button
-              className="markdown-toolbar-menu-close"
-              type="button"
-              aria-label="Close Add menu"
-              title="Close Add menu"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                moreMenuRef.current?.removeAttribute('open');
-                moreSummaryRef.current?.focus();
-              }}
-            >
-              Close <span aria-hidden="true">×</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Open command palette"
-              aria-haspopup="dialog"
-              aria-keyshortcuts={accessibleShortcut(paletteShortcut)}
-              title={`Command palette (${displayShortcut(paletteShortcut)})`}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                moreMenuRef.current?.removeAttribute('open');
-                moreSummaryRef.current?.focus();
-                setPaletteOpen(true);
-              }}
-            >
-              <span>Command palette</span><kbd>{displayShortcut(paletteShortcut)}</kbd>
-            </button>
-            {moreActions.map((action) => (
+            <div className="markdown-toolbar-menu-header">
               <button
-                key={action.title}
                 type="button"
-                title={`${action.title}${action.shortcut ? ` (${displayShortcut(action.shortcut)})` : ''}`}
-                aria-label={action.title}
-                aria-keyshortcuts={action.shortcut ? accessibleShortcut(action.shortcut) : undefined}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={(event) => {
-                  runAction(action);
-                  moreMenuRef.current?.removeAttribute('open');
-                  moreSummaryRef.current?.focus();
-                }}
-                disabled={readOnly && !action.allowReadOnly}
+                aria-label="Close Add menu"
+                title="Close Add menu"
+                onClick={dismissAddMenu}
               >
-                <span>{action.title}</span>
-                {action.shortcut && <kbd>{displayShortcut(action.shortcut)}</kbd>}
+                Close <span aria-hidden="true">×</span>
               </button>
-            ))}
+            </div>
+            <div className="markdown-toolbar-menu-actions">
+              <button
+                type="button"
+                aria-label="Open command palette"
+                aria-haspopup="dialog"
+                aria-keyshortcuts={accessibleShortcut(paletteShortcut)}
+                title={`Command palette (${displayShortcut(paletteShortcut)})`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  moreMenuRef.current?.removeAttribute('open');
+                  paletteFromAddRef.current = true;
+                  setPaletteOpen(true);
+                }}
+              >
+                <span>Command palette</span><kbd>{displayShortcut(paletteShortcut)}</kbd>
+              </button>
+              {moreActions.map((action) => (
+                <button
+                  key={action.title}
+                  type="button"
+                  title={`${action.title}${action.shortcut ? ` (${displayShortcut(action.shortcut)})` : ''}`}
+                  aria-label={action.title}
+                  aria-keyshortcuts={action.shortcut ? accessibleShortcut(action.shortcut) : undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    moreMenuRef.current?.removeAttribute('open');
+                    runAction(action);
+                  }}
+                  disabled={readOnly && !action.allowReadOnly}
+                >
+                  <span>{action.title}</span>
+                  {action.shortcut && <kbd>{displayShortcut(action.shortcut)}</kbd>}
+                </button>
+              ))}
+            </div>
           </div>
         </details>
       </div>
@@ -281,8 +309,12 @@ export function MarkdownEditor({
       {paletteOpen && (
         <MarkdownCommandPalette
           actions={readOnly ? actions.filter(({ allowReadOnly }) => allowReadOnly) : actions}
-          onClose={() => setPaletteOpen(false)}
+          onClose={() => {
+            setPaletteOpen(false);
+            if (paletteFromAddRef.current) moreSummaryRef.current?.focus();
+          }}
           onRun={(action) => {
+            paletteFromAddRef.current = false;
             setPaletteOpen(false);
             runAction(action);
           }}

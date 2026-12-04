@@ -25,10 +25,13 @@ test('renders a collapsible contents list and rewrites heading fragments to uniq
     '[Jump](#cà-phê-1)',
   ].join('\n\n'));
 
-  assert.match(html, /<details class="markdown-toc"><summary>Contents<\/summary>/);
+  assert.deepEqual(html.match(/<details[^>]*><summary>Contents<\/summary>/g), [
+    '<details class="markdown-toc"><summary>Contents</summary>',
+  ]);
   assert.match(html, /<a href="#user-content-getting-started">Getting started<\/a>/);
-  assert.match(html, /<h2 id="user-content-cà-phê" data-markdown-heading="Cà phê" data-markdown-offset="23">/);
-  assert.match(html, /<h2 id="user-content-cà-phê-1" data-markdown-heading="Cà phê" data-markdown-offset="34">/);
+  assert.match(html, /<h2 id="user-content-cà-phê" tabindex="-1" data-markdown-heading="Cà phê" data-markdown-offset="23">/);
+  assert.match(html, /<h2 id="user-content-cà-phê-1" tabindex="-1" data-markdown-heading="Cà phê" data-markdown-offset="34">/);
+  assert.match(html, /<a href="#user-content-c%C3%A0-ph%C3%AA-1">Cà phê<\/a>/);
   assert.match(html, /<a href="#user-content-c%C3%A0-ph%C3%AA-1">Jump<\/a>/);
 });
 

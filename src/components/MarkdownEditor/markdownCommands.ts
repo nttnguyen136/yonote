@@ -130,6 +130,14 @@ function insertDisplayMath(view: EditorView): boolean {
   return replaceSelection(view, `${prefix}$$\n${source}\n$$${suffix}`, offset, offset + source.length);
 }
 
+function focusAfterHistoryCommand(command: MarkdownAction['run']): MarkdownAction['run'] {
+  return (view) => {
+    const changed = command(view);
+    if (!view.hasFocus) view.focus();
+    return changed;
+  };
+}
+
 export const markdownActions: MarkdownAction[] = [
   {
     label: 'Find',
@@ -145,14 +153,14 @@ export const markdownActions: MarkdownAction[] = [
     title: 'Undo',
     shortcut: 'Mod-z',
     slash: false,
-    run: undo,
+    run: focusAfterHistoryCommand(undo),
   },
   {
     label: '↷',
     title: 'Redo',
     shortcut: 'Mod-Shift-z',
     slash: false,
-    run: redo,
+    run: focusAfterHistoryCommand(redo),
   },
   {
     label: 'H1',

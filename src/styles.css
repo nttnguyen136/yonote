@@ -786,93 +786,64 @@ a:focus-visible {
 .workspace.is-focused {
   position: fixed;
   z-index: 100;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  min-height: 0;
-  display: block;
+  inset: var(--focus-viewport-top, 0px) 0 auto;
+  height: calc(100dvh - var(--keyboard-inset, 0px) - var(--focus-viewport-top, 0px));
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--bg);
 }
 .workspace.is-focused > .sidebar,
-.workspace.is-focused > .sidebar-restore-rail { display: none !important; }
-.workspace.is-focused > .editor-panel,
-.workspace.is-focused > .preview-panel {
-  position: absolute;
-  inset: 0;
-  width: 100% !important;
-  height: 100% !important;
-  display: none !important;
+.workspace.is-focused > .sidebar-restore-rail,
+.workspace.is-focused > .workspace-resizer,
+.workspace.is-focused.focus-preview > .editor-panel,
+.workspace.is-focused.focus-editor > .preview-panel { display: none; }
+.workspace.is-focused.focus-editor > .editor-panel,
+.workspace.is-focused.focus-preview > .preview-panel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
   border: 0;
 }
-.workspace.is-focused.focus-editor > .editor-panel,
-.workspace.is-focused.focus-preview > .preview-panel { display: flex !important; }
-@media (min-width: 768px) {
-  .workspace.is-focused.focus-editor > .editor-panel {
-    inset-inline: 0;
-    width: min(760px, 100%) !important;
-    margin-inline: auto;
-  }
-  .workspace.is-focused.focus-preview > .preview-panel {
-    inset-inline: 0;
-    width: min(960px, 100%) !important;
-    margin-inline: auto;
-  }
+.workspace.is-focused > .editor-panel { max-width: 760px; }
+.workspace.is-focused > .preview-panel { max-width: 960px; }
+.workspace-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: var(--bg);
 }
-.workspace-focus-exit {
-  position: absolute;
-  z-index: 10;
-  inset-block-start: max(8px, env(safe-area-inset-top));
-  inset-inline-start: max(8px, env(safe-area-inset-left));
+.workspace-focus-bar button {
+  min-width: 44px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 7px 12px;
   color: var(--text-strong);
   background: var(--surface-raised);
   border: 1px solid var(--border);
   border-radius: 999px;
-  box-shadow: var(--shadow-sm);
-}
-.workspace-focus-edit {
-  position: absolute;
-  z-index: 10;
-  inset-block-start: max(8px, env(safe-area-inset-top));
-  inset-inline-end: max(8px, env(safe-area-inset-right));
-  min-width: 44px;
-  min-height: 44px;
-  padding: 7px 14px;
-  color: var(--text-strong);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  box-shadow: var(--shadow-sm);
 }
 .focus-toggle { min-height: 36px; padding: 5px 9px; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 7px; }
 .workspace.is-focused.focus-editor > .editor-panel > .document-toolbar,
 .workspace.is-focused.focus-editor > .editor-panel > .panel-heading,
 .workspace.is-focused.focus-preview > .preview-panel > .document-toolbar,
-.workspace.is-focused.focus-preview > .preview-panel > .panel-heading,
-.workspace.is-focused.focus-preview > .preview-panel > .markdown-outline { display: none !important; }
-.workspace.is-focused.focus-editor .markdown-editor-shell { position: relative; }
+.workspace.is-focused.focus-preview > .preview-panel > .panel-heading { display: none !important; }
 .workspace.is-focused.focus-editor .markdown-editor-toolbar {
-  position: fixed;
-  z-index: 110;
-  inset-block-start: auto;
-  inset-block-end: calc(max(6px, env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px));
-  inset-inline: 0;
-  margin-inline: auto;
-  max-width: calc(100vw - 24px);
-  width: max-content;
+  order: 1;
+  align-self: center;
+  max-width: 100%;
+  margin-block: 2px 6px;
   overflow: visible;
   border: 1px solid var(--border);
   border-radius: 999px;
   box-shadow: var(--shadow-md);
 }
-.workspace.is-focused.focus-editor .markdown-editor-host { padding-block: 10px 64px; }
-.workspace.is-focused.focus-preview .preview-scroll { flex: 1; min-height: 0; }
 .workspace:focus { outline: 0; }
 .workspace:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .sidebar,
@@ -1710,12 +1681,6 @@ body.yonote-resizing .live-uml-resizer span {
   .unlock-intro h1 { margin-block: 12px 15px; font-size: clamp(2.45rem, 13vw, 4rem); }
   .unlock-intro > p { font-size: .96rem; }
   .unlock-card { padding: 22px; border-radius: 18px; }
-
-  .workspace.is-focused.focus-editor > .editor-panel {
-    inset-inline: 0;
-    width: 100% !important;
-    margin-inline: auto;
-  }
 
   .topbar {
     min-height: 0;
