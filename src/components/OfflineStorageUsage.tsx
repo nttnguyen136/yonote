@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 function formatBytes(bytes: number): string {
-  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))} MiB`;
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(bytes / (1024 * 1024))} MiB`;
 }
 
 export function OfflineStorageUsage() {

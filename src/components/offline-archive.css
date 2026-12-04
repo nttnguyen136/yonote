@@ -9,7 +9,8 @@
 }
 
 .offline-archive-dialog {
-  width: min(42rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  width: min(42rem, calc(100vw - 32px));
   max-height: calc(100dvh - 2rem);
   padding: 1.25rem;
   overflow: auto;
@@ -23,7 +24,14 @@
   background: color-mix(in srgb, var(--text-strong) 32%, transparent);
 }
 
-.offline-archive-dialog h2 {
+.offline-archive-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.offline-archive-heading h2 {
   margin-block-start: 0;
 }
 

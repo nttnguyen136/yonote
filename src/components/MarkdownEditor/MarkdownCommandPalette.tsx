@@ -46,10 +46,13 @@ export function MarkdownCommandPalette({
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialogRef.current?.close();
+      }}
     >
       <div className="markdown-command-palette-header">
         <h2 id={`${id}-title`}>Command palette</h2>
-        <button type="button" onClick={() => dialogRef.current?.close()}>Close</button>
+        <button type="button" aria-label="Close command palette" title="Close" onClick={() => dialogRef.current?.close()}>×</button>
       </div>
       <input
         ref={queryRef}

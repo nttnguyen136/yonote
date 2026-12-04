@@ -77,7 +77,22 @@ export function buildOverwriteNotePatch(
 }
 
 export function formatNoteSnippet(content: string, emptyFallback = 'Empty note'): string {
-  return content.replace(/[#>*_`\[\]]/g, '').slice(0, 100) || emptyFallback;
+  const text = content.replace(/[#>*_`\[\]]/g, '');
+  if (!text) return emptyFallback;
+  if (text.length <= 100) return text;
+  const words = text.trimEnd().split(/\s+/);
+  let excerpt = '';
+  for (const word of words) {
+    const nextLength = excerpt ? excerpt.length + 1 + word.length : word.length;
+    if (nextLength > 99) {
+      if (!excerpt && word.length > 99) {
+        return /^https?:\/\//i.test(word) ? '…' : `${word.slice(0, 99)}…`;
+      }
+      break;
+    }
+    excerpt += `${excerpt ? ' ' : ''}${word}`;
+  }
+  return `${excerpt}…`;
 }
 
 

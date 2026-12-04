@@ -98,6 +98,8 @@ test('formatNoteSnippet strips markdown punctuation and truncates to 100 chars',
   assert.equal(formatNoteSnippet('# Heading\n> Quote **bold** `code` [link]'), ' Heading\n Quote bold code link');
   assert.equal(formatNoteSnippet('', 'Empty Markdown file'), 'Empty Markdown file');
   assert.equal(formatNoteSnippet('x'.repeat(150)).length, 100);
+  assert.equal(formatNoteSnippet(`${'word '.repeat(25)}tail`), `${'word '.repeat(20).trimEnd()}…`);
+  assert.equal(formatNoteSnippet(`https://${'x'.repeat(120)}.example more text`), '…');
 });
 
 

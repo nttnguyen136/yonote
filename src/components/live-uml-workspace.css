@@ -1,0 +1,19 @@
+/* Live Diagram controls stay together and leave the canvas centered. */
+main.live-uml-shell > .live-uml-toolbar .live-uml-fields { flex: 1 1 0; }
+main.live-uml-shell > .live-uml-toolbar .live-uml-template { width: min(280px, 30vw); min-width: 220px; }
+main.live-uml-shell > .live-uml-toolbar .live-uml-template select { text-overflow: ellipsis; }
+main.live-uml-shell .live-uml-more > summary { min-height: 40px; }
+main.live-uml-shell .live-uml-action-menu button { min-height: 44px; }
+main.live-uml-shell .live-uml-resizer { flex-basis: 16px; min-width: 16px; }
+main.live-uml-shell .live-uml-resizer::before { inset-inline: -4px; }
+main.live-uml-shell .diagram-zoom-controls { top: auto; right: 12px; bottom: 12px; }
+main.live-uml-shell .diagram-zoom-controls button { min-width: 44px; height: 44px; }
+main.live-uml-shell .diagram-zoom-controls .diagram-zoom-value { min-width: 56px; }
+main.live-uml-shell .diagram-zoom-controls .diagram-zoom-action { min-width: 48px; }
+
+@media (max-width: 767px) {
+  main.live-uml-shell > .live-uml-toolbar .live-uml-template { min-width: 0; width: auto; }
+  main.live-uml-shell .live-uml-more > summary,
+  main.live-uml-shell .live-uml-actions > button { min-height: 44px; }
+  main.live-uml-shell .diagram-zoom-controls { right: 8px; bottom: 8px; }
+}

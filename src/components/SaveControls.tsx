@@ -5,6 +5,7 @@ import {
   saveLabel,
 } from '../lib/autoSave';
 import type { SaveState, WorkspaceMode } from '../lib/types';
+import { displayShortcut } from '../lib/displayShortcut';
 
 export function useAutoSave(onTurnOff?: () => void) {
   const [autoSave, setAutoSave] = useState<boolean>(loadAutoSavePreference);
@@ -63,7 +64,7 @@ export function SaveControls({
         type="button"
         disabled={!canManualSave}
         aria-label="Save note"
-        title="Save note (Ctrl/Cmd + S)"
+        title={`Save note (${displayShortcut('Mod-s')})`}
         onClick={onManualSave}
       >
         Save

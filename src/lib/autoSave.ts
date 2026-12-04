@@ -2,7 +2,7 @@ import type { StorageLike } from './offlineStorage.ts';
 import type { SaveState, WorkspaceMode } from './types.ts';
 
 export const AUTO_SAVE_STORAGE_KEY = 'yonote-auto-save-v1';
-export const DEFAULT_AUTO_SAVE = false;
+export const DEFAULT_AUTO_SAVE = true;
 
 export function parseAutoSavePreference(raw: string | null): boolean {
   if (raw === 'true') return true;

@@ -122,7 +122,7 @@ export function BulkMarkdownControls({ notes, diagrams, onImport, readAttachment
           disabled={controlsDisabled}
           onClick={() => inputRef.current?.click()}
         >
-          <AppIcon name="upload" /> Import files
+          <AppIcon name="upload" /> Import multiple files
         </button>}
         <button
           type="button"

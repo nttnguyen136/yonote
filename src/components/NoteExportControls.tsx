@@ -85,8 +85,8 @@ export function NoteExportControls({ article, content, theme, title }: {
 
   return (
     <div className="note-export-actions" role="group" aria-label="Document export">
-      <button type="button" className="ghost-button" disabled={busy} onClick={() => void exportNote('html')}>Export HTML</button>
-      <button type="button" className="ghost-button" disabled={busy} onClick={() => void exportNote('print')}>Print / Save PDF</button>
+      <button type="button" className="ghost-button" disabled={busy} onClick={() => void exportNote('html')}>Download HTML</button>
+      <button type="button" className="ghost-button" disabled={busy} onClick={() => void exportNote('print')}>Print / Save as PDF</button>
       {(busy || error) && <span role="status">{busy ? 'Preparing document…' : error}</span>}
     </div>
   );

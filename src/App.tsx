@@ -42,6 +42,8 @@ import { recoverTrashedNote, restoreNoteVersion } from './lib/offlineArchive';
 import type { OfflineArchive, OfflineNoteVersion, OfflineSaveOptions, OfflineTrashRecord } from './lib/offlineArchive';
 import { attachmentMarkdown } from './lib/offlineAttachments';
 import type { OfflineAttachment } from './lib/offlineAttachments';
+import { serializeWorkspaceBackup } from './lib/workspaceBackup';
+import { displayShortcut } from './lib/displayShortcut';
 import { SaveControls, useAutoSave } from './components/SaveControls';
 import { useOfflineWorkspace } from './components/useOfflineWorkspace';
 import { ThemeSelect } from './components/ThemeSelect';
@@ -77,6 +79,7 @@ type MobileView = 'notes' | 'editor' | 'preview';
 type AppView = OfflineAppView;
 
 const LAYOUT_STORAGE_KEY = 'yonote-layout-v1';
+const OFFLINE_EXIT_SUPPRESS_KEY = 'yonote-offline-exit-suppressed-v1';
 const THEME_STORAGE_KEY = 'yonote-theme';
 const DEFAULT_EDITOR_RATIO = 50;
 const MIN_EDITOR_RATIO = 25;
@@ -91,15 +94,26 @@ const DEFAULT_LAYOUT: StoredLayout = {
   sidebarCollapsed: false,
   editorRatio: DEFAULT_EDITOR_RATIO,
 };
-const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
-  month: '2-digit',
+  month: 'short',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
+  hourCycle: 'h23',
 });
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
+}
+
+function titleFromFirstHeading(content: string): string {
+  const heading = content.match(/^\s{0,3}#\s+(.+?)\s*#*\s*$/m)?.[1]?.trim();
+  return heading ?? '';
+}
+
+function titleIsPlaceholder(title: string): boolean {
+  return !title.trim() || /^untitled(?: offline)? note$/i.test(title.trim());
 }
 
 function getInitialLayout(): StoredLayout {
@@ -234,7 +248,9 @@ function UnlockScreen({
       await onUnlock(key);
       setKey('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to unlock YONOTE.');
+      setError(cause instanceof ApiError && [401, 403].includes(cause.status)
+        ? 'Access key was not accepted. Check the key shared with this workspace and try again.'
+        : cause instanceof Error ? cause.message : 'Unable to unlock YONOTE. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -308,7 +324,7 @@ function UnlockScreen({
               {showKey ? 'Hide' : 'Show'}
             </button>
           </div>
-          <p className="field-help" id="access-key-help">Used only to open this session—never saved in the browser.</p>
+          <p className="field-help" id="access-key-help">Ask the workspace owner for an Access key. It opens this session only and is never saved in the browser.</p>
           {error && <div className="form-error" role="alert">{error}</div>}
           <button className="primary-button unlock-submit" type="submit" disabled={!key || submitting}>
             {submitting ? 'Opening workspace…' : 'Open cloud notes'}
@@ -350,6 +366,11 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [globalError, setGlobalError] = useState('');
+  const [deletedOfflineRecord, setDeletedOfflineRecord] = useState<OfflineTrashRecord | null>(null);
+  const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
+  const [offlineExitFailureOpen, setOfflineExitFailureOpen] = useState(false);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const exitFailureDialogRef = useRef<HTMLDialogElement>(null);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [mobileView, setMobileView] = useState<MobileView>('notes');
   const [editSignal, setEditSignal] = useState(0);
@@ -454,6 +475,8 @@ export default function App() {
     setSavingLocalPreview(false);
     setSearch('');
     setGlobalError('');
+    setDeleteConfirmationOpen(false);
+    setDeletedOfflineRecord(null);
     setSaveState('idle');
     dragDepthRef.current = 0;
     dirtyIdsRef.current.clear();
@@ -487,15 +510,50 @@ export default function App() {
 
   useEffect(() => {
     if (initialOffline === undefined) return;
-    if (initialOffline?.isActive) applyOfflineState(initialOffline);
+    let suppressOfflineReopen = false;
+    try {
+      suppressOfflineReopen = window.sessionStorage.getItem(OFFLINE_EXIT_SUPPRESS_KEY) === 'true';
+    } catch {
+      // Session storage is optional; the offline workspace remains recoverable in IndexedDB.
+    }
+    if (initialOffline?.isActive && !suppressOfflineReopen) applyOfflineState(initialOffline);
     setOfflineReady(true);
   }, [applyOfflineState, initialOffline]);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (deleteConfirmationOpen && !dialog.open) dialog.showModal();
+    else if (!deleteConfirmationOpen && dialog.open) dialog.close();
+  }, [deleteConfirmationOpen]);
+
+  useEffect(() => {
+    const dialog = exitFailureDialogRef.current;
+    if (!dialog) return;
+    if (offlineExitFailureOpen && !dialog.open) dialog.showModal();
+    else if (!offlineExitFailureOpen && dialog.open) dialog.close();
+  }, [offlineExitFailureOpen]);
+
+  useEffect(() => {
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      if (modeRef.current !== 'online' || (!dirtyIdsRef.current.size && !inFlightRef.current.size)) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, []);
 
   async function startOfflineMode() {
     if (offlineTransitionRef.current) return;
     offlineTransitionRef.current = true;
     setChangingOffline(true);
     try {
+      try {
+        window.sessionStorage.removeItem(OFFLINE_EXIT_SUPPRESS_KEY);
+      } catch {
+        // Entering Offline Mode remains available when session storage is disabled.
+      }
       const saved = await loadSaved();
       if (saved) applyOfflineState(saved);
     } finally {
@@ -511,10 +569,48 @@ export default function App() {
     try {
       const saved = await checkpoint({ ...offlineDraft, isActive: false });
       if (saved) lock();
+      else setOfflineExitFailureOpen(true);
     } finally {
       offlineTransitionRef.current = false;
       setChangingOffline(false);
     }
+  }
+
+  async function downloadOfflineDraftBeforeExit() {
+    if (!offlineDraft) return;
+    let contents: string;
+    try {
+      contents = serializeWorkspaceBackup(offlineDraft, undefined, await readArchive());
+    } catch {
+      contents = JSON.stringify(offlineDraft, null, 2);
+    }
+    const blob = new Blob([contents], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'yonote-offline-draft.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setOfflineExitFailureOpen(false);
+    try { window.sessionStorage.setItem(OFFLINE_EXIT_SUPPRESS_KEY, 'true'); } catch { /* Optional same-tab refresh guard. */ }
+    lock();
+  }
+
+  async function lockCloudWorkspace() {
+    if (modeRef.current !== 'online') {
+      lock();
+      return;
+    }
+    if (autoSaveRef.current && dirtyIdsRef.current.size > 0) {
+      for (const id of [...dirtyIdsRef.current]) void flushSave(id);
+    }
+    const waitUntil = Date.now() + 5000;
+    while (inFlightRef.current.size > 0 && Date.now() < waitUntil) {
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+    if ((dirtyIdsRef.current.size > 0 || inFlightRef.current.size > 0)
+      && !window.confirm('This note has unsaved changes or a save is still in progress. Lock anyway and leave it unsaved?')) return;
+    lock();
   }
 
   function getOfflineDraft(): OfflineWorkspaceState {
@@ -609,7 +705,8 @@ export default function App() {
       if (selectedIdRef.current === id) setSaveState('saving');
 
       try {
-        const saved = await updateNote(token, snapshot);
+        const inferredTitle = titleIsPlaceholder(snapshot.title) ? titleFromFirstHeading(snapshot.content) : snapshot.title;
+        const saved = await updateNote(token, inferredTitle ? { ...snapshot, title: inferredTitle } : snapshot);
         if (generation !== workspaceGenerationRef.current) return;
         const latest = notesRef.current.find((note) => note.id === id);
         const changedWhileSaving = Boolean(
@@ -852,13 +949,13 @@ export default function App() {
 
   async function removeSelected() {
     if (!selectedNote || effectiveViewOnly || offlineTransitionRef.current) return;
-    if (!window.confirm(`Delete “${selectedNote.title}”?`)) return;
 
     if (isOfflineMode) {
       const current = getOfflineDraft();
       const remaining = current.notes.filter((note) => note.id !== selectedNote.id);
       try {
         await commitOfflineWorkspace(current, { ...current, notes: remaining, selectedId: remaining[0]?.id ?? null });
+        setDeletedOfflineRecord((await listTrash()).find((record) => record.note.id === selectedNote.id) ?? null);
       } catch (cause) {
         setGlobalError(cause instanceof Error ? cause.message : 'Unable to move the note to Trash.');
       }
@@ -1110,20 +1207,46 @@ export default function App() {
     return <WorkspaceLoading label={offlineActivity === 'saving' ? 'Saving offline workspace…' : 'Loading offline workspace…'} />;
   }
 
-  const offlineRecovery = offlineFailure && (
-    <OfflineStorageRecovery
-      failure={offlineFailure}
-      draft={offlineDraft ?? undefined}
-      onRetry={() => {
-        if (offlineDraft && offlineFailure.operation === 'save') void checkpoint(offlineDraft, true);
-        else void startOfflineMode();
-      }}
-      onReload={offlineDraft ? () => {
-        if (window.confirm('Reload the saved workspace? Export your current draft first to keep unsaved changes.')) {
-          void startOfflineMode();
-        }
-      } : undefined}
-    />
+  const offlineRecovery = (
+    <>
+      {offlineFailure && (
+        <OfflineStorageRecovery
+          failure={offlineFailure}
+          draft={offlineDraft ?? undefined}
+          onRetry={() => {
+            if (offlineDraft && offlineFailure.operation === 'save') void checkpoint(offlineDraft, true);
+            else void startOfflineMode();
+          }}
+          onReload={offlineDraft ? () => {
+            if (window.confirm('Reload the saved workspace? Export your current draft first to keep unsaved changes.')) {
+              void startOfflineMode();
+            }
+          } : undefined}
+        />
+      )}
+      <dialog
+        ref={exitFailureDialogRef}
+        className="delete-confirmation-dialog"
+        onClose={() => setOfflineExitFailureOpen(false)}
+        onClick={(event) => { if (event.target === exitFailureDialogRef.current) exitFailureDialogRef.current.close(); }}
+      >
+        {offlineDraft && (
+          <section className="delete-confirmation" aria-labelledby="offline-exit-title">
+            <h2 id="offline-exit-title">Could not save before Exit</h2>
+            <p>Your unsaved changes remain in this open workspace. Export a draft before leaving, or exit with only the last saved copy. A refresh may reopen that saved workspace.</p>
+            <div className="delete-confirmation-actions">
+              <button type="button" className="ghost-button" onClick={() => setOfflineExitFailureOpen(false)}>Stay here</button>
+              <button type="button" className="delete-confirm-button" onClick={() => {
+                setOfflineExitFailureOpen(false);
+                try { window.sessionStorage.setItem(OFFLINE_EXIT_SUPPRESS_KEY, 'true'); } catch { /* Optional same-tab refresh guard. */ }
+                lock();
+              }}>Exit without saving</button>
+              <button type="button" className="primary-button" onClick={() => void downloadOfflineDraftBeforeExit()}>Export draft and Exit</button>
+            </div>
+          </section>
+        )}
+      </dialog>
+    </>
   );
 
   if (mode === 'offline' && appView === 'uml') {
@@ -1194,7 +1317,7 @@ export default function App() {
               <button type="button" onClick={() => setAppView('uml')}>Live Diagram</button>
             </nav>
           ) : (
-            <span className="cloud-context"><AppIcon name="cloud" /> Cloud notes</span>
+            <span className="cloud-context" title="Live Diagram is available in Private Offline Mode"><AppIcon name="cloud" /> Cloud notes · Diagram offline</span>
           )}
         </div>
 
@@ -1224,7 +1347,7 @@ export default function App() {
           />
           {canInstall && <button className="ghost-button quiet" type="button" onClick={() => void install()}>Install</button>}
           <ThemeSelect compact value={themePreference} onChange={setThemePreference} />
-          <button className="ghost-button" type="button" onClick={isOfflineMode ? exitOfflineMode : lock}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
+          <button className="ghost-button" type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
         </div>
       </header>
 
@@ -1236,6 +1359,37 @@ export default function App() {
       )}
       {isOfflineMode && offlineRecovery}
       {globalError && <div className="global-error" role="alert">{globalError}</div>}
+      <dialog
+        ref={deleteDialogRef}
+        className="delete-confirmation-dialog"
+        onClose={() => setDeleteConfirmationOpen(false)}
+        onClick={(event) => { if (event.target === deleteDialogRef.current) deleteDialogRef.current.close(); }}
+      >
+        {selectedNote && (
+          <section className="delete-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title">
+            <h2 id="delete-confirmation-title">{isOfflineMode ? 'Move note to Trash?' : 'Delete note?'}</h2>
+            <p><strong>{selectedNote.title || 'Untitled'}</strong> will be removed from your notes{isOfflineMode ? ' and can be recovered from Trash.' : ' permanently.'}</p>
+            <div className="delete-confirmation-actions">
+              <button type="button" className="ghost-button" onClick={() => setDeleteConfirmationOpen(false)}>Cancel</button>
+              <button type="button" className="delete-confirm-button" onClick={() => {
+                setDeleteConfirmationOpen(false);
+                void removeSelected();
+              }}>{isOfflineMode ? 'Move to Trash' : 'Delete note'}</button>
+            </div>
+          </section>
+        )}
+      </dialog>
+      {isOfflineMode && deletedOfflineRecord && (
+        <div className="offline-delete-toast" role="status">
+          <span>Moved “{deletedOfflineRecord.note.title || 'Untitled'}” to Trash.</span>
+          <button type="button" className="ghost-button compact" onClick={() => {
+            void recoverOfflineNote(deletedOfflineRecord).then(() => setDeletedOfflineRecord(null)).catch((cause: unknown) => {
+              setGlobalError(cause instanceof Error ? cause.message : 'Unable to undo the deletion.');
+            });
+          }}>Undo</button>
+          <button type="button" className="ghost-button compact" aria-label="Dismiss deletion message" onClick={() => setDeletedOfflineRecord(null)}>×</button>
+        </div>
+      )}
 
       <div
         id="workspace-content"
@@ -1300,10 +1454,24 @@ export default function App() {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <AppIcon name="upload" />
-                <span>Import</span>
+                <span>{isOfflineMode ? 'Import one file' : 'Import as preview'}</span>
               </button>
               <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
             </div>
+          </div>
+
+          <div className="sidebar-search">
+            <AppIcon name="search" />
+            <input
+              type="search"
+              placeholder="Search title or content"
+              aria-label="Search notes"
+              value={search}
+              onChange={(event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
+            />
+            {search && (
+              <button type="button" aria-label="Clear search" title="Clear search" onClick={() => setSearch('')}><AppIcon name="x" /></button>
+            )}
           </div>
 
           <QuickCapture onSave={addNote} />
@@ -1327,20 +1495,6 @@ export default function App() {
             </>
           )}
           {!isOfflineMode && <BulkMarkdownControls notes={notes} />}
-
-          <div className="sidebar-search">
-            <AppIcon name="search" />
-            <input
-              type="search"
-              placeholder="Search title or content"
-              aria-label="Search notes"
-              value={search}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
-            />
-            {search && (
-              <button type="button" aria-label="Clear search" title="Clear search" onClick={() => setSearch('')}><AppIcon name="x" /></button>
-            )}
-          </div>
 
           <div className="note-list">
             {localPreview && (
@@ -1396,7 +1550,9 @@ export default function App() {
                   onClick={() => selectNote(note.id)}
                 >
                   <div className="note-title-row">
-                    <strong>{note.title || 'Untitled note'}</strong>
+                    <strong>{mode === 'online' && titleIsPlaceholder(note.title)
+                      ? titleFromFirstHeading(note.content) || note.title || 'Untitled note'
+                      : note.title || 'Untitled note'}</strong>
                     {note.isPinned && <span className="pin-indicator" title="Pinned" aria-label="Pinned"><AppIcon name="pin" /></span>}
                   </div>
                   <p>{formatNoteSnippet(note.content, 'Empty note')}</p>
@@ -1464,13 +1620,18 @@ export default function App() {
                       onBeforeOpen={() => flushSave(selectedNote.id)}
                     />
                   )}
-                  <button className="icon-button button-with-icon" type="button" title="Export Markdown" onClick={downloadSelected}><AppIcon name="download" />Export</button>
-                  <button className="icon-button danger button-with-icon" type="button" title="Delete note" onClick={() => void removeSelected()}><AppIcon name="trash" />Delete</button>
+                  <button className="icon-button button-with-icon" type="button" title="Download Markdown" onClick={downloadSelected}><AppIcon name="download" />Download Markdown</button>
+                  <details className="note-actions-more">
+                    <summary aria-label="More note actions" title="More note actions">More</summary>
+                    <div className="note-actions-menu">
+                      <button className="danger" type="button" onClick={() => setDeleteConfirmationOpen(true)}><AppIcon name="trash" />Delete note</button>
+                    </div>
+                  </details>
                 </div>
               </div>
               <div className="panel-heading editor-heading">
                 <strong>Markdown</strong>
-                <span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd> to save</span>
+                <span><kbd>{displayShortcut('Mod-s')}</kbd> to save</span>
               </div>
               <Suspense fallback={<WorkspaceLoading label="Loading editor…" />}>
                 <MarkdownEditor
@@ -1479,7 +1640,7 @@ export default function App() {
                   onChange={(content) => editSelected({ content })}
                   theme={diagramTheme}
                   readOnly={effectiveViewOnly}
-                  placeholder={'# Start writing\n\n```mermaid\nflowchart LR\n  A --> B\n```'}
+                  placeholder="Write Markdown here…"
                 />
               </Suspense>
             </>
@@ -1655,6 +1816,15 @@ export default function App() {
           </div>
         </section>
       </div>
+      <nav className="mobile-bottom-bar" aria-label="Workspace shortcuts">
+        <button type="button" onClick={() => setMobileView('notes')}><AppIcon name="file" /><span>Notes</span></button>
+        {isOfflineMode && <button type="button" onClick={() => setAppView('uml')}><AppIcon name="offline" /><span>Diagram</span></button>}
+        <button type="button" onClick={() => void addNote()}><AppIcon name="plus" /><span>New note</span></button>
+        <button type="button" onClick={() => {
+          setMobileView('notes');
+          window.requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.sidebar-search input')?.focus());
+        }}><AppIcon name="search" /><span>Search</span></button>
+      </nav>
     </main>
   );
 }

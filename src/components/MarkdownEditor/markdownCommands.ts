@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import type { KeyBinding } from '@codemirror/view';
 import { isolateHistory, redo, undo } from '@codemirror/commands';
 import { openSearchPanel } from '@codemirror/search';
+export { displayShortcut } from '../../lib/displayShortcut.ts';
 
 export interface MarkdownAction {
   label: string;
@@ -19,10 +20,6 @@ export function findMarkdownActions(actions: readonly MarkdownAction[], query: s
     const description = `${title} ${keywords ?? ''}`.toLowerCase();
     return terms.every((term) => description.includes(term));
   });
-}
-
-export function displayShortcut(shortcut: string) {
-  return shortcut.replace('Mod', 'Ctrl/⌘').replaceAll('-', '+');
 }
 
 export function accessibleShortcut(shortcut: string) {

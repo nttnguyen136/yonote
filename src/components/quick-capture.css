@@ -4,7 +4,8 @@
 }
 
 .quick-capture-dialog {
-  width: min(32rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 32px));
   max-height: calc(100dvh - 2rem);
   padding: 1.25rem;
   color: var(--text);
@@ -15,6 +16,13 @@
 
 .quick-capture-dialog::backdrop {
   background: color-mix(in srgb, var(--text-strong) 32%, transparent);
+}
+
+.quick-capture-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
 }
 
 .quick-capture-dialog h2 {

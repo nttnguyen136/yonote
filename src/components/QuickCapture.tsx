@@ -93,9 +93,15 @@ export function QuickCapture({ onSave }: { onSave: (draft: NoteDraft) => Promise
         aria-labelledby={titleId}
         onClose={reset}
         onCancel={(event) => { if (savingRef.current) event.preventDefault(); }}
+        onClick={(event) => {
+          if (event.target === dialogRef.current && !savingRef.current) dialogRef.current.close();
+        }}
       >
         <form onSubmit={(event) => void save(event)} aria-busy={saving}>
-          <h2 id={titleId}>Quick capture</h2>
+          <header className="quick-capture-heading">
+            <h2 id={titleId}>Quick capture</h2>
+            <button className="ghost-button compact" type="button" aria-label="Close quick capture" title="Close" disabled={saving} onClick={() => dialogRef.current?.close()}>×</button>
+          </header>
           <fieldset disabled={saving}>
             <label>Title <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={MAX_NOTE_TITLE_LENGTH} /></label>
             <label>Markdown <textarea rows={7} value={content} onChange={(event) => setContent(event.target.value)} /></label>
