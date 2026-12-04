@@ -42,7 +42,7 @@ export function MarkdownEditor({
   autoFocus = false,
   readOnly = false,
 }: MarkdownEditorProps) {
-  const [narrowToolbar, setNarrowToolbar] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 390);
+  const [toolbarWidth, setToolbarWidth] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tableSession, setTableSession] = useState<MarkdownTableSession | null>(null);
   const actions = useMemo<MarkdownAction[]>(() => {
@@ -85,7 +85,7 @@ export function MarkdownEditor({
   useEffect(() => {
     const toolbar = toolbarRef.current;
     if (!toolbar) return;
-    const observer = new ResizeObserver(([entry]) => setNarrowToolbar(entry.contentRect.width <= 390));
+    const observer = new ResizeObserver(([entry]) => setToolbarWidth(entry.contentRect.width));
     observer.observe(toolbar);
     return () => observer.disconnect();
   }, []);
@@ -101,9 +101,11 @@ export function MarkdownEditor({
     return () => document.removeEventListener('pointerdown', closeAddMenuOutside);
   }, []);
 
-  const primaryTitles = narrowToolbar
+  const primaryTitles = toolbarWidth <= 390
     ? ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Insert link', 'Bullet list']
-    : ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Insert link', 'Bullet list', 'Inline code'];
+    : toolbarWidth < 520
+      ? ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Insert link', 'Bullet list', 'Inline code']
+      : ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Heading 3', 'Insert link', 'Bullet list', 'Numbered list', 'Inline code', 'Block quote', 'Task list'];
   const primaryActions = actions.filter(({ title }) => primaryTitles.includes(title));
   const moreActions = actions.filter((action) => !primaryActions.includes(action));
 

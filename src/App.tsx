@@ -43,7 +43,6 @@ import type { OfflineArchive, OfflineNoteVersion, OfflineSaveOptions, OfflineTra
 import { attachmentMarkdown } from './lib/offlineAttachments';
 import type { OfflineAttachment } from './lib/offlineAttachments';
 import { serializeWorkspaceBackup } from './lib/workspaceBackup';
-import { displayShortcut } from './lib/displayShortcut';
 import { SaveControls, useAutoSave } from './components/SaveControls';
 import { useOfflineWorkspace } from './components/useOfflineWorkspace';
 import { ThemeSelect } from './components/ThemeSelect';
@@ -842,7 +841,8 @@ export default function App() {
         if (overlayOpen) return;
         setFocusedPanel(null);
         window.requestAnimationFrame(() => {
-          (focusedPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
+          (focusedPanel === 'preview' && previewFocusTriggerRef.current?.getClientRects().length
+            ? previewFocusTriggerRef.current : editorFocusTriggerRef.current)?.focus();
         });
         return;
       }
@@ -881,13 +881,23 @@ export default function App() {
     };
   }, [focusedPanel]);
 
+  useEffect(() => {
+    function closeWorkspaceTools(event: PointerEvent) {
+      const menu = document.querySelector<HTMLDetailsElement>('.sidebar-tools[open]');
+      if (menu && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener('pointerdown', closeWorkspaceTools);
+    return () => document.removeEventListener('pointerdown', closeWorkspaceTools);
+  }, []);
+
   function exitFocusMode(returnToTrigger: boolean) {
     const previousPanel = focusedPanel;
     if (!returnToTrigger) editorRef.current?.keepCaretVisibleOnResize();
     setFocusedPanel(null);
     if (!returnToTrigger) return;
     window.requestAnimationFrame(() => {
-      (previousPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
+      (previousPanel === 'preview' && previewFocusTriggerRef.current?.getClientRects().length
+        ? previewFocusTriggerRef.current : editorFocusTriggerRef.current)?.focus();
     });
   }
 
@@ -1642,7 +1652,7 @@ export default function App() {
             <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
           </div>
 
-          <details className="sidebar-tools">
+          <details className="sidebar-tools" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
             <summary>Workspace tools</summary>
             <div className="sidebar-tools-content">
               <button
@@ -1752,7 +1762,7 @@ export default function App() {
             <>
               <div className="document-toolbar">
                 <div className="document-title-field">
-                  <label className="section-label" htmlFor="note-title-input">Note title</label>
+
                   <span className="title-input-wrap">
                     <input
                       id="note-title-input"
@@ -1799,6 +1809,7 @@ export default function App() {
                     <summary aria-label="Note actions" title="Note actions"><AppIcon name="more" /><span>More</span></summary>
                     <div className="note-actions-menu">
                       <button type="button" onClick={enableViewOnlyMode}><AppIcon name="eye" />View only</button>
+                      <button className="desktop-focus-preview-action" type="button" onClick={() => enterFocusMode('preview')}>Focus preview</button>
                       <button type="button" onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}><AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin note' : 'Pin note'}</button>
                       {isOfflineMode && !effectiveViewOnly && <OfflineAttachmentPicker key={selectedNote.id} onAttach={(file) => attachOfflineFile(selectedNote.id, file)} />}
                       {!isOfflineMode && token && <ShareButton key={selectedNote.id} token={token} note={selectedNote} onBeforeOpen={() => flushSave(selectedNote.id)} />}
@@ -1811,7 +1822,7 @@ export default function App() {
               </div>
               <div className="panel-heading editor-heading">
                 <strong>Markdown</strong>
-                <span><kbd>{displayShortcut('Mod-s')}</kbd> to save</span>
+
               </div>
               <Suspense fallback={<WorkspaceLoading label="Loading editor…" />}>
                 <MarkdownEditor

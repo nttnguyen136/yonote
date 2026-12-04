@@ -49,6 +49,7 @@ export function SaveControls({
     <span className={`save-state save-${saveState}`} role="status">
       <span className="status-dot" aria-hidden="true" />
       {saveLabel(saveState)}
+      <span className="save-shortcut">{displayShortcut('Mod-s')} to save</span>
     </span>
   );
 

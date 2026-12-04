@@ -1825,3 +1825,27 @@ body.yonote-resizing .live-uml-resizer span {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Desktop workspace controls */
+.save-shortcut { margin-inline-start: 8px; color: var(--muted); font-size: .72rem; }
+.desktop-focus-preview-action { display: none; }
+@media (min-width: 1024px) {
+  .sidebar-tools { position: relative; z-index: 20; }
+  .sidebar-tools-content {
+    position: absolute;
+    inset-inline: 12px;
+    top: 100%;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-lg);
+  }
+  .editor-panel .document-title-field { display: flex; align-items: center; min-width: 0; }
+  .editor-panel .title-input-wrap { flex: 1; min-width: 0; }
+  .workspace:not(.view-only-mode) .preview-heading > .focus-toggle { display: none; }
+  .desktop-focus-preview-action { display: flex; }
+}
+@media (max-width: 900px) {
+  .save-shortcut { display: none; }
+}
