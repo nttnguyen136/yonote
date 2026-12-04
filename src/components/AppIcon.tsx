@@ -8,9 +8,11 @@ export type AppIconName =
   | 'download'
   | 'edit'
   | 'eye'
+  | 'expand'
   | 'file'
   | 'lock'
   | 'moon'
+  | 'more'
   | 'offline'
   | 'pin'
   | 'plus'
@@ -28,9 +30,11 @@ const paths: Record<AppIconName, ReactNode> = {
   download: <><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></>,
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>,
+  expand: <path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5" />,
   file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M8 13h8M8 17h6" /></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
   moon: <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   offline: <><path d="M12 18h.01" /><path d="M8.5 14.5a5 5 0 0 1 7 0" /><path d="M5 11a9 9 0 0 1 2.3-1.7" /><path d="M16.7 9.3A9 9 0 0 1 19 11" /><path d="m3 3 18 18" /></>,
   pin: <path d="m15 4 5 5-4 2-3 6-2-2-5 5 3-7-2-2 6-3 2-4Z" />,
   plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,

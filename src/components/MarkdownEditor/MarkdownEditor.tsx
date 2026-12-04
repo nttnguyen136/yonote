@@ -217,6 +217,7 @@ export function MarkdownEditor({
         <details
           ref={moreMenuRef}
           className="markdown-toolbar-more"
+          name="workspace-actions"
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || !moreMenuRef.current?.open) return;
             event.preventDefault();
@@ -224,7 +225,7 @@ export function MarkdownEditor({
             moreSummaryRef.current?.focus();
           }}
         >
-          <summary ref={moreSummaryRef} aria-label="Add formatting and editing actions" title="Add formatting and editing actions"><span aria-hidden="true">+</span><span className="markdown-toolbar-add-label">Add</span><span className="markdown-toolbar-add-chevron" aria-hidden="true">⌄</span></summary>
+          <summary ref={moreSummaryRef} aria-label="Add formatting and editing actions" title="Add formatting and editing actions"><span aria-hidden="true">+</span><span className="markdown-toolbar-add-label">Add</span></summary>
           <div className="markdown-toolbar-menu">
             <button
               className="markdown-toolbar-menu-close"

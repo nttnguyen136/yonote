@@ -244,24 +244,27 @@
   .markdown-editor-toolbar {
     min-height: 43px;
     gap: 0;
-    padding: 4px 2px;
+    padding: 3px 4px;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: visible;
   }
 
-  .markdown-editor-toolbar button {
+  .markdown-editor-toolbar > button {
     min-width: 44px;
     min-height: 44px;
-    width: 44px;
-    flex: 0 0 44px;
+    flex: 1 0 44px;
     padding-inline: 0;
+    color: var(--text);
   }
+
+  .markdown-editor-toolbar > [aria-label='Bold'] { font-weight: 850; }
+  .markdown-editor-toolbar > [aria-label='Italic'] { font-style: italic; }
 
   .markdown-toolbar-more {
     position: sticky;
     right: 0;
-    flex: 0 0 44px;
+    flex: 0 0 auto;
     z-index: 6;
     background: var(--bg-elevated);
   }
@@ -269,10 +272,12 @@
     box-sizing: border-box;
     min-width: 44px;
     min-height: 44px;
-    width: 44px;
     justify-content: center;
-    gap: 2px;
-    padding-inline: 0;
+    gap: 4px;
+    padding-inline: 8px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
   }
   .markdown-editor-toolbar .markdown-toolbar-menu button { min-height: 44px; width: 100%; padding-inline: 9px; }
   .markdown-editor-toolbar .markdown-toolbar-menu .markdown-toolbar-menu-close { position: sticky; top: 0; z-index: 1; background: var(--surface-raised); }
@@ -300,11 +305,6 @@
   }
 }
 
-@media (max-width: 390px) {
-  .markdown-toolbar-add-label,
-  .markdown-toolbar-add-chevron { display: none; }
-}
-
 @media (max-width: 359px) {
-  .markdown-editor-toolbar { flex-wrap: wrap; overflow: visible; }
+  .markdown-toolbar-add-label { display: none; }
 }

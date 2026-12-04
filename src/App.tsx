@@ -79,6 +79,13 @@ type MobileView = 'notes' | 'editor' | 'preview';
 type AppView = OfflineAppView;
 type FocusedWorkspacePanel = 'editor' | 'preview' | null;
 const NEW_NOTE_CONTENT = '# Start writing\n\n';
+
+function closeMenuOnEscape(event: ReactKeyboardEvent<HTMLDetailsElement>) {
+  if (event.key !== 'Escape' || !event.currentTarget.open) return;
+  event.preventDefault();
+  event.currentTarget.open = false;
+  event.currentTarget.querySelector('summary')?.focus();
+}
 const MOBILE_NOTE_FOCUS_KEY = 'yonote-mobile-note-focus-v1';
 
 function loadMobileNoteFocusPreference(): boolean {
@@ -1491,7 +1498,7 @@ export default function App() {
           {canInstall && <button className="ghost-button quiet topbar-desktop-action" type="button" onClick={() => void install()}>Install</button>}
           <div className="topbar-desktop-action"><ThemeSelect compact value={themePreference} onChange={setThemePreference} /></div>
           <button className="ghost-button topbar-desktop-action" type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
-          <details className="topbar-app-menu">
+          <details className="topbar-app-menu" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
             <summary aria-label="App menu" title="App menu">⋯</summary>
             <div className="topbar-app-menu-content">
               {mode === 'online' && (
@@ -1766,11 +1773,13 @@ export default function App() {
                       </button>
                     )}
                   </span>
-                  <button ref={editorFocusTriggerRef} className="focus-toggle" type="button" aria-label="Focus editor" title="Focus editor" onClick={() => enterFocusMode('editor')}>Focus</button>
+                  <button ref={editorFocusTriggerRef} className="focus-toggle" type="button" aria-label="Focus editor" title="Focus editor" onClick={() => enterFocusMode('editor')}>
+                    <AppIcon name="expand" /><span>Focus</span>
+                  </button>
                 </div>
                 <div className="document-actions" aria-label="Note actions">
-                  <details className="note-actions-more">
-                    <summary aria-label="Note actions" title="Note actions">More</summary>
+                  <details className="note-actions-more" name="workspace-actions" onKeyDown={closeMenuOnEscape}>
+                    <summary aria-label="Note actions" title="Note actions"><AppIcon name="more" /><span>More</span></summary>
                     <div className="note-actions-menu">
                       <button type="button" onClick={enableViewOnlyMode}><AppIcon name="eye" />View only</button>
                       <button type="button" onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}><AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin note' : 'Pin note'}</button>
@@ -1948,7 +1957,7 @@ export default function App() {
           <div className="preview-scroll">
             {activeLocalPreview ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
-                <MarkdownPreview content={activeLocalPreview.content} theme={diagramTheme} exportTitle={activeLocalPreview.title} />
+                <MarkdownPreview content={activeLocalPreview.content} theme={diagramTheme} />
               </Suspense>
             ) : selectedNote ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
@@ -1956,7 +1965,6 @@ export default function App() {
                   key={selectedNote.id}
                   content={selectedNote.content}
                   theme={diagramTheme}
-                  exportTitle={selectedNote.title}
                   onTaskChange={effectiveViewOnly ? undefined : applyChecklistEdit}
                   onOutlineChange={(entries) => setOutline({ noteId: selectedNote.id, entries })}
                   resolveAttachment={isOfflineMode ? readAttachment : undefined}

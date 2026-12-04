@@ -44,7 +44,7 @@ Each chart accepts up to 48 KiB of source, 100 data rows/labels, six uniquely na
 
 ## HTML and PDF
 
-Open **Preview** for a note or Cloud Mode Local Preview. **Export HTML** downloads a standalone document. **Print / Save PDF** opens the browser print dialog. Select its PDF destination for a PDF file. Export reads the current preview, including edits already visible there.
+Workspace **Preview** hides the HTML and PDF export buttons. Use **Download Markdown** from Note actions for an editable copy of a note. The document exporter uses the current rendered preview when enabled.
 
 The document includes Markdown text, GitHub callouts, tables, open outlines and chart data, checklist marks, native MathML equations, Mermaid images, PlantUML previews, chart PNGs, and previews of supported local image attachments. PlantUML and attachment images are rasterized at up to 1,600 px on the longest side. Animated attachments become a still image. Non-image attachments and other note images appear as labels. Mermaid and chart snapshots retain the preview theme. Absolute web/email links and in-document links are clickable. The document has embedded styles, no scripts, and a policy that limits automatic image loading to data embedded in the file.
 
