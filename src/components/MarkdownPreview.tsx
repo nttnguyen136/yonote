@@ -7,8 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { rehypeCallouts } from '../lib/markdownCallouts.ts';
 import { markdownSchema } from '../lib/markdownMath.ts';
-import { readMarkdownOutline, rehypeMarkdownStructure, scrollToMarkdownFragment } from '../lib/markdownStructure.ts';
-import type { MarkdownOutlineEntry } from '../lib/markdownStructure.ts';
+import { rehypeMarkdownStructure, scrollToMarkdownFragment } from '../lib/markdownStructure.ts';
 import { rehypeMarkdownTasks, setMarkdownTaskChecked } from '../lib/markdownTasks.ts';
 import { isLocalAttachmentReference, localAttachmentId } from '../lib/offlineAttachments.ts';
 import type { ResolveOfflineAttachment } from '../lib/offlineAttachments.ts';
@@ -40,47 +39,60 @@ export function MarkdownPreview({
   content,
   theme,
   onTaskChange,
-  onOutlineChange,
   resolveAttachment,
   exportTitle,
 }: {
   content: string;
   theme: 'light' | 'dark';
   onTaskChange?: (nextContent: string, expectedContent: string) => void;
-  onOutlineChange?: (entries: MarkdownOutlineEntry[]) => void;
   resolveAttachment?: ResolveOfflineAttachment;
   exportTitle?: string;
 }) {
   const articleRef = useRef<HTMLElement>(null);
-  const previousOutline = useRef<MarkdownOutlineEntry[] | null>(null);
-
   useEffect(() => {
-    if (articleRef.current) scrollToMarkdownFragment(articleRef.current, window.location.hash);
-  }, []);
-
-  useEffect(() => {
-    if (!onOutlineChange) {
-      previousOutline.current = null;
+    const article = articleRef.current;
+    if (!article || !window.location.hash) return;
+    if (article.getClientRects().length > 0) {
+      scrollToMarkdownFragment(article, window.location.hash);
       return;
     }
 
-    const outline = readMarkdownOutline(articleRef.current);
-    const previous = previousOutline.current;
-    const unchanged = previous?.length === outline.length && outline.every((entry, index) => {
-      const old = previous[index];
-      return old.id === entry.id && old.title === entry.title && old.level === entry.level && old.sourceOffset === entry.sourceOffset;
+    const observer = new ResizeObserver(() => {
+      if (article.getClientRects().length === 0) return;
+      observer.disconnect();
+      scrollToMarkdownFragment(article, window.location.hash);
     });
-    if (unchanged) return;
-
-    previousOutline.current = outline;
-    onOutlineChange(outline);
-  }, [content, onOutlineChange]);
+    observer.observe(article);
+    return () => observer.disconnect();
+  }, []);
 
   const taskState = useRef({ content, onTaskChange });
   taskState.current = { content, onTaskChange };
   const interactiveTasks = Boolean(onTaskChange);
   // Keep fence and attachment components mounted when other workspace state changes.
   const components = useMemo<Components>(() => ({
+    details({ node: _node, className, ...props }) {
+      if (className !== 'markdown-toc') return <details className={className} {...props} />;
+      return (
+        <details
+          className={className}
+          {...props}
+          onClick={(event) => {
+            if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
+              event.currentTarget.open = false;
+            }
+          }}
+          onKeyDown={(event) => {
+            const details = event.currentTarget;
+            if (event.key !== 'Escape' || !details.open) return;
+            event.preventDefault();
+            details.open = false;
+            details.querySelector('summary')?.focus();
+          }}
+        />
+      );
+    },
     pre({ node, children, ...props }) {
       const code = node?.children[0];
       if (code?.type !== 'element' || code.tagName !== 'code') {

@@ -18,6 +18,34 @@
   padding-inline-start: 1.1em;
 }
 
+.markdown-toc :is(summary, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.preview-panel .markdown-body .markdown-toc {
+  margin-block-end: 0.8em;
+  padding-block: 0;
+}
+
+.preview-panel .markdown-toc:not([open]) {
+  inline-size: fit-content;
+}
+
+.preview-panel .markdown-toc ul {
+  max-block-size: min(35dvh, 16rem);
+  overflow: auto;
+}
+
+.preview-panel .markdown-toc a {
+  display: block;
+  padding: 0.25rem;
+}
+
+@media (pointer: coarse) {
+  .preview-panel .markdown-toc a { min-block-size: 2.75rem; }
+}
+
 .markdown-toc li[data-depth="1"] { margin-inline-start: 1em; }
 .markdown-toc li[data-depth="2"] { margin-inline-start: 2em; }
 .markdown-toc li[data-depth="3"],

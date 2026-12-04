@@ -50,8 +50,8 @@ import { ThemeSelect } from './components/ThemeSelect';
 import { AppIcon } from './components/AppIcon';
 import { QuickCapture } from './components/QuickCapture';
 import type { NoteDraft } from './components/QuickCapture';
-import { MarkdownOutline } from './components/MarkdownOutline';
-import type { MarkdownOutlineEntry } from './lib/markdownStructure';
+import type { MarkdownEditorHandle } from './components/MarkdownEditor';
+import { preserveEditorFocus, WorkspaceFocusBar } from './components/WorkspaceFocusBar';
 import {
   canManualSaveNote,
   resolveNoteSaveState,
@@ -391,12 +391,12 @@ export default function App() {
   const [focusedPanel, setFocusedPanel] = useState<FocusedWorkspacePanel>(null);
   const [mobileNoteFocus, setMobileNoteFocus] = useState(loadMobileNoteFocusPreference);
   const undoToastTimerRef = useRef<number | null>(null);
+  const editorRef = useRef<MarkdownEditorHandle>(null);
   const editorFocusTriggerRef = useRef<HTMLButtonElement>(null);
   const previewFocusTriggerRef = useRef<HTMLButtonElement>(null);
   const [editSignal, setEditSignal] = useState(0);
   const [localPreview, setLocalPreview] = useState<LocalMarkdownPreview | null>(null);
   const [isLocalPreviewActive, setIsLocalPreviewActive] = useState(false);
-  const [outline, setOutline] = useState<{ noteId: string; entries: MarkdownOutlineEntry[] } | null>(null);
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [savingLocalPreview, setSavingLocalPreview] = useState(false);
@@ -496,7 +496,6 @@ export default function App() {
     setLocalPreview(null);
     setIsLocalPreviewActive(false);
     setIsViewOnly(false);
-    setOutline(null);
   }, []);
 
   const lock = useCallback(() => {
@@ -837,9 +836,10 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      const visibleOverlayOpen = Array.from(document.querySelectorAll('dialog[open], details[open]'))
-        .some((element) => element.getClientRects().length > 0);
-      if (event.key === 'Escape' && focusedPanel && !event.defaultPrevented && !visibleOverlayOpen) {
+      if (event.key === 'Escape' && !event.isComposing && focusedPanel && !event.defaultPrevented) {
+        const overlayOpen = Array.from(document.querySelectorAll('dialog[open], details[name="workspace-actions"][open]'))
+          .some((element) => element.getClientRects().length > 0);
+        if (overlayOpen) return;
         setFocusedPanel(null);
         window.requestAnimationFrame(() => {
           (focusedPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
@@ -857,12 +857,18 @@ export default function App() {
   }, [checkpoint, flushSave, focusedPanel, mode, offlineDraft]);
 
   useEffect(() => {
-    if (focusedPanel !== 'editor' || !workspaceRef.current) return;
+    const workspace = workspaceRef.current;
+    if (focusedPanel !== 'editor' || !workspace) return;
     const viewport = window.visualViewport;
     if (!viewport) return;
+    let previousOcclusion = 0;
     const updateInset = () => {
-      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      workspaceRef.current?.style.setProperty('--keyboard-inset', `${inset}px`);
+      const top = viewport.scale === 1 ? Math.max(0, viewport.offsetTop) : 0;
+      const bottom = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - top) : 0;
+      if (top + bottom > previousOcclusion) editorRef.current?.keepCaretVisibleOnResize();
+      previousOcclusion = top + bottom;
+      workspace.style.setProperty('--keyboard-inset', `${bottom}px`);
+      workspace.style.setProperty('--focus-viewport-top', `${top}px`);
     };
     updateInset();
     viewport.addEventListener('resize', updateInset);
@@ -870,20 +876,24 @@ export default function App() {
     return () => {
       viewport.removeEventListener('resize', updateInset);
       viewport.removeEventListener('scroll', updateInset);
-      workspaceRef.current?.style.removeProperty('--keyboard-inset');
+      workspace.style.removeProperty('--keyboard-inset');
+      workspace.style.removeProperty('--focus-viewport-top');
     };
   }, [focusedPanel]);
 
-  function exitFocusMode() {
+  function exitFocusMode(returnToTrigger: boolean) {
     const previousPanel = focusedPanel;
+    if (!returnToTrigger) editorRef.current?.keepCaretVisibleOnResize();
     setFocusedPanel(null);
+    if (!returnToTrigger) return;
     window.requestAnimationFrame(() => {
       (previousPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
     });
   }
 
   function enterFocusMode(panel: Exclude<FocusedWorkspacePanel, null>) {
-    document.querySelectorAll('details[open]').forEach((details) => details.removeAttribute('open'));
+    document.querySelectorAll('details[name="workspace-actions"][open]').forEach((details) => details.removeAttribute('open'));
+    if (panel === 'editor') editorRef.current?.keepCaretVisibleOnResize();
     setFocusedPanel(panel);
   }
 
@@ -1573,15 +1583,14 @@ export default function App() {
         }
       >
         {focusedPanel && (
-          <button className="workspace-focus-exit" type="button" onClick={exitFocusMode}>
-            <AppIcon name="chevron-left" />Back
-          </button>
-        )}
-        {focusedPanel === 'preview' && selectedNote && !activeLocalPreview && (
-          <button className="workspace-focus-edit" type="button" onClick={() => {
-            setFocusedPanel(null);
-            enableEditMode();
-          }}>Edit</button>
+          <WorkspaceFocusBar
+            panel={focusedPanel}
+            onBack={exitFocusMode}
+            onEdit={focusedPanel === 'preview' && selectedNote && !activeLocalPreview ? () => {
+              setFocusedPanel(null);
+              enableEditMode();
+            } : undefined}
+          />
         )}
         {sidebarCollapsed && (
           <div className="sidebar-restore-rail">
@@ -1773,7 +1782,15 @@ export default function App() {
                       </button>
                     )}
                   </span>
-                  <button ref={editorFocusTriggerRef} className="focus-toggle" type="button" aria-label="Focus editor" title="Focus editor" onClick={() => enterFocusMode('editor')}>
+                  <button
+                    ref={editorFocusTriggerRef}
+                    className="focus-toggle"
+                    type="button"
+                    aria-label="Focus editor"
+                    title="Focus editor"
+                    onPointerDown={preserveEditorFocus}
+                    onClick={() => enterFocusMode('editor')}
+                  >
                     <AppIcon name="expand" /><span>Focus</span>
                   </button>
                 </div>
@@ -1798,6 +1815,7 @@ export default function App() {
               </div>
               <Suspense fallback={<WorkspaceLoading label="Loading editor…" />}>
                 <MarkdownEditor
+                  ref={editorRef}
                   key={selectedNote.id}
                   value={selectedNote.content}
                   onChange={(content) => editSelected({ content })}
@@ -1948,12 +1966,6 @@ export default function App() {
             </span>
             <button ref={previewFocusTriggerRef} className="focus-toggle" type="button" onClick={() => enterFocusMode('preview')}>Focus</button>
           </div>
-          {!activeLocalPreview && outline && outline.noteId === selectedNote?.id && (
-            <MarkdownOutline
-              entries={outline.entries}
-              onNavigate={(entry) => document.getElementById(entry.id)?.scrollIntoView({ block: 'start' })}
-            />
-          )}
           <div className="preview-scroll">
             {activeLocalPreview ? (
               <Suspense fallback={<WorkspaceLoading label="Loading preview…" />}>
@@ -1966,7 +1978,6 @@ export default function App() {
                   content={selectedNote.content}
                   theme={diagramTheme}
                   onTaskChange={effectiveViewOnly ? undefined : applyChecklistEdit}
-                  onOutlineChange={(entries) => setOutline({ noteId: selectedNote.id, entries })}
                   resolveAttachment={isOfflineMode ? readAttachment : undefined}
                 />
               </Suspense>

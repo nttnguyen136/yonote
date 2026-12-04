@@ -1,4 +1,4 @@
-# Interactive checklists and document outline
+# Interactive checklists and table of contents
 
 ## Checklists
 
@@ -14,8 +14,8 @@ Select a checkbox in an editable note’s preview to change that marker in the M
 
 The preview locates checkboxes in parsed GFM list items. It validates the bracketed marker within that item’s source range and changes only its check character. The workspace verifies that the active note content still matches the rendered source before saving the change. Rare multiline markers whose bracketed content spans lines stay read-only in the preview.
 
-## Outline
+## Contents
 
-Open **Outline** in the editor to navigate to a heading. The outline uses the preview’s Markdown headings and stable fragment IDs, including suffixes for repeated titles. Changes to the note’s headings update the outline. The preview also provides its own collapsible contents list for notes with multiple headings.
+Open **Contents** in Preview to navigate a note with two or more headings. The same list is available in Focus and on public shares. Select a heading to follow its fragment link. Repeated headings have distinct IDs, and editing a heading updates the list.
 
 Both features run in the browser and work in Private Offline Mode. The targeted tests cover repeated, ordered, nested, blockquoted, and CRLF task markers, unchanged fenced examples, validation of incorrect offsets, and heading IDs and source positions.
