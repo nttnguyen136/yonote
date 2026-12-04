@@ -62,3 +62,8 @@
   vertical-align: middle;
   cursor: pointer;
 }
+
+.markdown-body .contains-task-list {
+  list-style: none;
+  padding-inline-start: 0;
+}

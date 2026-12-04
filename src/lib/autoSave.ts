@@ -1,7 +1,7 @@
 import type { StorageLike } from './offlineStorage.ts';
 import type { SaveState, WorkspaceMode } from './types.ts';
 
-export const AUTO_SAVE_STORAGE_KEY = 'yonote-auto-save-v1';
+export const AUTO_SAVE_STORAGE_KEY = 'yonote-auto-save-v2';
 export const DEFAULT_AUTO_SAVE = true;
 
 export function parseAutoSavePreference(raw: string | null): boolean {
@@ -13,7 +13,11 @@ export function parseAutoSavePreference(raw: string | null): boolean {
 export function loadAutoSavePreference(storage?: Pick<StorageLike, 'getItem'>): boolean {
   try {
     const targetStorage = storage ?? window.localStorage;
-    return parseAutoSavePreference(targetStorage.getItem(AUTO_SAVE_STORAGE_KEY));
+    const current = targetStorage.getItem(AUTO_SAVE_STORAGE_KEY);
+    if (current !== null) return parseAutoSavePreference(current);
+    // v1 false ambiguously represented both an explicit opt-out and the old default.
+    // Ignore it and honor the new default until a v2 choice is stored.
+    return DEFAULT_AUTO_SAVE;
   } catch {
     return DEFAULT_AUTO_SAVE;
   }

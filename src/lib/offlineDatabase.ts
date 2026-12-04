@@ -291,6 +291,51 @@ export async function openOfflineWorkspace(
     }
   }
 
+  async function removeTrashedNotes(base: OfflineSnapshot, records: readonly OfflineTrashRecord[]): Promise<OfflineSnapshot> {
+    if (records.length === 0) return base;
+    const transaction = database.transaction(['workspace', 'trash', 'history'], 'readwrite');
+    const done = transactionDone(transaction);
+    const workspace = transaction.objectStore('workspace');
+    const trash = transaction.objectStore('trash');
+    const history = transaction.objectStore('history');
+    try {
+      const current: WorkspaceRecord | undefined = await readRequest(workspace.get(WORKSPACE_KEY));
+      if (!current || current.revision !== base.revision) throw new OfflineStorageConflict();
+
+      const ids = new Set<string>();
+      for (const record of records) {
+        const id = record.note.id;
+        if (ids.has(id) || current.noteIds.includes(id)) throw new OfflineStorageConflict();
+        ids.add(id);
+        const stored: OfflineTrashRecord | undefined = await readRequest(trash.get(id));
+        if (!stored || stored.deletedAt !== record.deletedAt || !sameArchivedNote(stored.note, record.note)) {
+          throw new OfflineStorageConflict();
+        }
+      }
+
+      for (const id of ids) {
+        trash.delete(id);
+        const versions: OfflineNoteVersion[] = await readRequest(history.index('note').getAll(id));
+        for (const version of versions) history.delete(version.id);
+      }
+      const updated = { ...current, revision: current.revision + 1 };
+      workspace.put(updated, WORKSPACE_KEY);
+      await done;
+      return { state: base.state, revision: updated.revision };
+    } catch (error) {
+      await abortTransaction(transaction, done);
+      throw error;
+    }
+  }
+
+  async function deleteTrashedNote(base: OfflineSnapshot, record: OfflineTrashRecord): Promise<OfflineSnapshot> {
+    return removeTrashedNotes(base, [record]);
+  }
+
+  async function emptyTrash(base: OfflineSnapshot, records: readonly OfflineTrashRecord[]): Promise<OfflineSnapshot> {
+    return removeTrashedNotes(base, records);
+  }
+
   async function listHistory(noteId: string): Promise<OfflineNoteVersion[]> {
     const transaction = database.transaction('history', 'readonly');
     const done = transactionDone(transaction);
@@ -331,7 +376,7 @@ export async function openOfflineWorkspace(
 
   try {
     const snapshot = await load();
-    return { snapshot, load, save, listHistory, listTrash, readArchive, readAttachment, close: () => database.close() };
+    return { snapshot, load, save, listHistory, listTrash, readArchive, readAttachment, deleteTrashedNote, emptyTrash, close: () => database.close() };
   } catch (error) {
     database.close();
     throw error;

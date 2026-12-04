@@ -35,6 +35,8 @@ test('autoSave preference defaults to true and persists in storage', () => {
   assert.equal(loadAutoSavePreference(storage), true);
   assert.equal(parseAutoSavePreference(null), true);
   assert.equal(parseAutoSavePreference('invalid'), true);
+  storage.setItem('yonote-auto-save-v1', 'false');
+  assert.equal(loadAutoSavePreference(storage), true);
 
   assert.equal(saveAutoSavePreference(true, storage), true);
   assert.equal(storage.dump().get(AUTO_SAVE_STORAGE_KEY), 'true');

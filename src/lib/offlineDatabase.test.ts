@@ -71,6 +71,7 @@ test('trash recovery retains the ID and attachment bytes, and attachment errors 
 
   const recovered = await workspace.save(archived, recoverTrashedNote(archived.state, trash[0]));
   assert.equal(recovered.state.selectedId, original.id);
+  assert.equal(recovered.state.isViewOnly, false);
   await assert.rejects(
     () => workspace.save(recovered, { ...recovered.state, notes: [], selectedId: null }, {
       newAttachment: { ...attachment, bytes: new Uint8Array([4]) },
@@ -81,6 +82,64 @@ test('trash recovery retains the ID and attachment bytes, and attachment errors 
   assert.deepEqual(await workspace.listTrash(), []);
   assert.deepEqual((await workspace.readArchive(recovered.revision)).attachments, [attachment]);
   workspace.close();
+});
+
+test('permanent Trash deletion removes only confirmed note history and retains attachments', async () => {
+  const workspace = await openOfflineWorkspace(new IDBFactory(), legacy);
+  const original = workspace.snapshot.state.notes[0];
+  const unrelated = { ...original, id: 'unrelated-note', title: 'Unrelated' };
+  const withBoth = await workspace.save(workspace.snapshot, {
+    ...workspace.snapshot.state,
+    notes: [original, unrelated],
+    selectedId: original.id,
+  });
+  const edited = await workspace.save(withBoth, {
+    ...withBoth.state,
+    notes: [
+      { ...original, content: 'archived note edit' },
+      { ...unrelated, content: 'active note edit' },
+    ],
+  });
+  const attachment: OfflineAttachment = {
+    id: 'retained-file', name: 'kept.txt', type: 'text/plain',
+    bytes: new Uint8Array([7, 8]), createdAt: 1000,
+  };
+  const withAttachment = await workspace.save(edited, edited.state, { newAttachment: attachment });
+  const trashed = await workspace.save(withAttachment, {
+    ...withAttachment.state,
+    notes: [withAttachment.state.notes[1]],
+    selectedId: unrelated.id,
+  });
+  const target = (await workspace.listTrash())[0];
+  assert.equal(target.note.id, original.id);
+  assert.deepEqual((await workspace.readArchive(trashed.revision)).history.map((item) => item.note.id).sort(), [original.id, unrelated.id]);
+
+  const purged = await workspace.deleteTrashedNote(trashed, target);
+  assert.deepEqual((await workspace.load()).state.notes.map((note) => note.id), [unrelated.id]);
+  assert.deepEqual(await workspace.listTrash(), []);
+  assert.deepEqual((await workspace.readArchive(purged.revision)).history.map((item) => item.note.id), [unrelated.id]);
+  assert.deepEqual(await workspace.readAttachment(attachment.id), attachment);
+  workspace.close();
+});
+
+test('stale Trash deletion is rejected without changing the current archive', async () => {
+  const factory = new IDBFactory();
+  const first = await openOfflineWorkspace(factory, legacy);
+  const original = first.snapshot.state.notes[0];
+  const trashed = await first.save(first.snapshot, { ...first.snapshot.state, notes: [], selectedId: null });
+  const item = (await first.listTrash())[0];
+  const stale = await openOfflineWorkspace(factory, legacy);
+  const newer = await first.save(trashed, {
+    ...trashed.state,
+    notes: [{ ...original, id: 'new-active-note' }],
+    selectedId: 'new-active-note',
+  });
+
+  await assert.rejects(() => stale.deleteTrashedNote(stale.snapshot, item), /changed in another tab/);
+  assert.deepEqual(await first.listTrash(), [item]);
+  assert.deepEqual(await first.load(), newer);
+  first.close();
+  stale.close();
 });
 
 test('a stale tab cannot overwrite the workspace or publish archive records', async () => {

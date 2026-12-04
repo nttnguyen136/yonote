@@ -167,6 +167,12 @@ export const markdownActions: MarkdownAction[] = [
     run: prefixSelectedLines('## ', 'Heading'),
   },
   {
+    label: 'H3',
+    title: 'Heading 3',
+    shortcut: 'Mod-Alt-3',
+    run: prefixSelectedLines('### ', 'Heading'),
+  },
+  {
     label: 'B',
     title: 'Bold',
     shortcut: 'Mod-b',

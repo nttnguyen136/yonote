@@ -2,7 +2,7 @@
 
 YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, chạy trên Cloudflare Workers + D1. Ứng dụng hỗ trợ Mermaid, PlantUML, PWA và một workspace offline tách biệt hoàn toàn khỏi dữ liệu cloud.
 
-> Phạm vi hiện tại: Cloud Notes có public read-only link; Live Diagram chỉ có trong Private Offline Mode.
+> Cloud Notes hỗ trợ liên kết công khai chỉ đọc. Live Diagram render trong trình duyệt ở cả hai workspace.
 
 ## Mục lục
 
@@ -19,9 +19,10 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 ## Tính năng
 
 - Tạo, sửa, xóa, tìm kiếm, ghim và export ghi chú Markdown.
+- **New note** tạo ghi chú với heading mẫu có thể sửa. **Quick Capture** hỗ trợ nội dung tự nhập và các mẫu có sẵn.
 - Import hoặc kéo-thả file `.md` (`.md`, `.markdown`, `.txt`, tối đa 1 MB UTF-8): ở Cloud Mode mở bản xem tạm **View-only** trên RAM (kèm tùy chọn lưu thành Note mới hoặc cập nhật đè vào Note đang chọn); ở Private Offline Mode tự động tạo luôn thành một Offline Note mới ở chế độ **View-only** và lưu bền vững trên trình duyệt.
 - Chế độ đọc **View-only** cho phép ẩn khung soạn thảo để xem Preview toàn vùng làm việc và khóa chỉnh sửa nhầm cho đến khi chuyển lại sang `Edit`.
-- Ở Cloud Mode, có nút bật/tắt **Auto-save** trên Topbar (mặc định bật, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
+- Ở Cloud Mode, **Auto-save** mặc định bật và lưu sau 800 ms. Tùy chọn bật/tắt được giữ trên trình duyệt. Cài đặt từ phiên bản cũ dùng mặc định mới vì giá trị `Off` cũ có thể đã được ghi tự động. Có thể dùng **Save** hoặc `Ctrl/Cmd + S` để lưu thủ công. Khi **Lock** với thay đổi chưa lưu, chọn ở lại, lưu rồi khóa hoặc xác nhận bỏ thay đổi.
 - Phát hiện conflict khi nhiều tab cùng sửa một note.
 - GitHub Flavored Markdown, Mermaid và PlantUML render ngay trong trình duyệt.
 - Preview hỗ trợ công thức KaTeX, GitHub callouts, tô màu và sao chép code, mục lục tự động, liên kết tiêu đề, YAML frontmatter và chú thích. Xem [cú pháp và ví dụ](docs/features/rich-markdown.md).
@@ -29,11 +30,12 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Public read-only link cho từng Cloud Note; có thể copy hoặc revoke ngay.
 - External CRUD API v1 dùng API key có scope, revoke, expiration và cursor pagination.
 - Responsive trên desktop, tablet và mobile; điều hướng bằng bàn phím, focus rõ và vùng bấm thân thiện với cảm ứng.
+- Dùng **Focus** để dành màn hình cho Edit hoặc Preview. Chọn **Back** hoặc nhấn `Esc` để trở về bố cục workspace. Menu App trên điện thoại có tùy chọn mở ghi chú trong Focus, mặc định tắt và lưu trên thiết bị.
 - Sáu lựa chọn theme: System, Light, Dark, Midnight, Sepia và Forest.
 - Cài đặt như PWA; application shell dùng được sau lần mở online đầu tiên.
 - CodeMirror 6 cho Markdown và diagram source, gồm tìm kiếm, undo/redo, line numbers, fold, bracket matching, phím tắt và toolbar định dạng.
 - [Command Palette, Slash Commands và Find and Replace](docs/features/editor-commands.md), [Quick Capture và mẫu ghi chú](docs/features/quick-capture.md), [checklists và outline](docs/features/editor-checklists-and-outline.md), cùng [trình sửa bảng Markdown](docs/features/markdown-table-editor.md).
-- Live Diagram cho Mermaid và PlantUML trong Private Offline Mode, với split pane có thể resize và canvas hỗ trợ zoom, pan, fit, fullscreen. Diagram được render hoàn toàn trong trình duyệt để giữ nguyên mã nguồn riêng tư và hoạt động khi mất mạng; hiện chưa có trong Cloud Mode.
+- Live Diagram cho Mermaid và PlantUML trong cả hai workspace, với split pane có thể resize và canvas hỗ trợ zoom, pan, fit, fullscreen. Diagram được render trong trình duyệt. Mã nguồn trong Cloud Mode tồn tại trong phiên hiện tại, còn Private Offline Mode lưu nguồn vào IndexedDB.
 
 ## Hai chế độ dữ liệu
 
@@ -43,10 +45,13 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 | Nơi giữ note | Cloudflare D1 | IndexedDB của trình duyệt trên thiết bị |
 | Notes API | Có | Không |
 | Public share | Có | Không |
-| Live Diagram | Không | Có |
+| Live Diagram | Có, nguồn giữ trong phiên | Có, nguồn lưu trong IndexedDB |
+| Xóa note | Xóa vĩnh viễn sau khi xác nhận | Chuyển vào Trash và có thể khôi phục hoặc xóa hẳn |
 | Sau refresh/đóng app | Nhập key lại, dữ liệu vẫn ở D1 | Tự động khôi phục lại Offline Mode và toàn bộ dữ liệu local |
 
 Private Offline Mode lưu note, lịch sử, thùng rác, tệp đính kèm và mã nguồn Live Diagram trong IndexedDB, hoàn toàn không gọi Notes API hay đồng bộ lên D1. Dữ liệu `localStorage` cũ được giữ lại sau khi chuyển đổi. Khi nhấn F5, ứng dụng mở lại vị trí đã lưu. Khi bấm **Exit**, ứng dụng lưu trước khi quay về màn hình chính; nếu không lưu được, bạn có thể ở lại, xuất bản nháp rồi thoát, hoặc xác nhận thoát với bản lưu gần nhất.
+
+Trong Trash, **Recover** mở lại ghi chú để chỉnh sửa. **Delete permanently** và **Empty trash** yêu cầu xác nhận trước khi xóa các ghi chú đã liệt kê cùng phiên bản đã lưu của chúng. Tệp đính kèm được giữ vì có thể được các ghi chú khác dùng chung.
 
 Xem [chuyển đổi và khôi phục dữ liệu](docs/guides/offline-storage.md), [sao lưu workspace](docs/features/workspace-backup.md) và [nhập/xuất Markdown hàng loạt](docs/features/bulk-markdown.md).
 
@@ -209,7 +214,7 @@ Alice -> Bob: Hello
 ```
 ````
 
-Live Diagram trong Private Offline Mode có editor + live preview, template và import/export:
+Live Diagram có editor, live preview, template và import/export. Trong Cloud Mode, hãy xuất mã nguồn trước khi khóa hoặc tải lại trang nếu muốn giữ sơ đồ.
 
 | Engine | Template | Import | Export |
 |---|---|---|---|

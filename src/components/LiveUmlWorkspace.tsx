@@ -180,6 +180,7 @@ function clamp(value: number, minimum: number, maximum: number): number {
 }
 
 interface LiveUmlWorkspaceProps {
+  workspaceMode?: 'offline' | 'online';
   plantUmlSource: string;
   onPlantUmlSourceChange: (source: string) => void;
   mermaidSource: string;
@@ -190,6 +191,7 @@ interface LiveUmlWorkspaceProps {
   onClose: () => void;
   onExit: () => void;
   storageNotice?: ReactNode;
+  workspaceNotice?: ReactNode;
   savingLocally?: boolean;
   canInstall: boolean;
   onInstall: () => Promise<void>;
@@ -213,6 +215,7 @@ function defaultName(language: DiagramLanguage): string {
 }
 
 export function LiveUmlWorkspace({
+  workspaceMode = 'offline',
   plantUmlSource,
   onPlantUmlSourceChange,
   mermaidSource,
@@ -223,10 +226,12 @@ export function LiveUmlWorkspace({
   onClose,
   onExit,
   storageNotice,
+  workspaceNotice,
   savingLocally,
   canInstall,
   onInstall,
 }: LiveUmlWorkspaceProps) {
+  const isCloudWorkspace = workspaceMode === 'online';
   const [language, setLanguage] = useState<DiagramLanguage>('plantuml');
   const [names, setNames] = useState<Record<DiagramLanguage, string>>({
     plantuml: defaultName('plantuml'),
@@ -405,36 +410,41 @@ export function LiveUmlWorkspace({
           <span>Y</span>
           <div className="brand-copy">
             <strong>YONOTE</strong>
-            <small>Private workspace</small>
+            <small>{isCloudWorkspace ? 'Cloud workspace' : 'Private workspace'}</small>
           </div>
         </div>
 
         <div className="topbar-context">
-          <nav className="workspace-switcher" aria-label="Private workspace tools">
-            <button type="button" onClick={onClose}>Offline Notes</button>
+          <nav className="workspace-switcher" aria-label={isCloudWorkspace ? 'Cloud workspace tools' : 'Private workspace tools'}>
+            <button type="button" onClick={onClose}>{isCloudWorkspace ? 'Cloud notes' : 'Offline Notes'}</button>
             <button type="button" className="active" aria-current="page">Live Diagram</button>
           </nav>
         </div>
 
         <nav className="live-uml-mobile-tabs" aria-label="Live Diagram views">
-          <button type="button" onClick={onClose}>Notes</button>
-          <button type="button" className={mobileView === 'editor' ? 'active' : ''} onClick={() => setMobileView('editor')}>Source</button>
-          <button type="button" className={mobileView === 'preview' ? 'active' : ''} onClick={() => setMobileView('preview')}>Preview</button>
+          <button type="button" onClick={onClose}>{isCloudWorkspace ? 'Cloud notes' : 'Notes'}</button>
+          <button type="button" className={mobileView === 'editor' ? 'active' : ''} aria-current={mobileView === 'editor' ? 'page' : undefined} onClick={() => setMobileView('editor')}>Source</button>
+          <button type="button" className={mobileView === 'preview' ? 'active' : ''} aria-current={mobileView === 'preview' ? 'page' : undefined} onClick={() => setMobileView('preview')}>Preview</button>
         </nav>
 
         <div className="topbar-actions">
           {canInstall && <button className="ghost-button quiet" type="button" onClick={() => void onInstall()}>Install</button>}
           <ThemeSelect compact value={themePreference} onChange={onThemeChange} />
-          <button className="ghost-button" type="button" onClick={onExit}>Exit</button>
+          <button className="ghost-button" type="button" onClick={onExit}>{isCloudWorkspace ? 'Lock' : 'Exit'}</button>
         </div>
       </header>
 
-      <div className="offline-banner live-uml-banner">
+      <div className={`offline-banner live-uml-banner ${isCloudWorkspace ? 'cloud-diagram-banner' : ''}`}>
         <span className="offline-banner-icon" aria-hidden="true">◎</span>
-        <span><strong>Local rendering</strong> · Source is saved locally in this browser and never reaches an API or D1.</span>
-        {savingLocally && <span role="status">Saving…</span>}
+        {isCloudWorkspace ? (
+          <span><strong>Session-only diagram</strong> · Source stays in this tab, is not saved to a note or sent to the Cloud API, and renders locally.</span>
+        ) : (
+          <span><strong>Local rendering</strong> · Source is saved locally in this browser and never reaches an API or D1.</span>
+        )}
+        {!isCloudWorkspace && savingLocally && <span role="status">Saving…</span>}
       </div>
-      {storageNotice}
+      {!isCloudWorkspace && storageNotice}
+      {workspaceNotice}
 
       <section className="live-uml-toolbar" aria-label="Diagram controls">
         <nav className="live-diagram-language-tabs" aria-label="Diagram language">
@@ -483,6 +493,8 @@ export function LiveUmlWorkspace({
             ref={fileInputRef}
             className="visually-hidden"
             type="file"
+            tabIndex={-1}
+            aria-hidden="true"
             accept=".puml,.plantuml,.mmd,.mermaid,.txt,text/plain"
             onChange={importFile}
           />

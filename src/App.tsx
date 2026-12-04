@@ -77,6 +77,17 @@ function WorkspaceLoading({ label }: { label: string }) {
 
 type MobileView = 'notes' | 'editor' | 'preview';
 type AppView = OfflineAppView;
+type FocusedWorkspacePanel = 'editor' | 'preview' | null;
+const NEW_NOTE_CONTENT = '# Start writing\n\n';
+const MOBILE_NOTE_FOCUS_KEY = 'yonote-mobile-note-focus-v1';
+
+function loadMobileNoteFocusPreference(): boolean {
+  try {
+    return window.localStorage.getItem(MOBILE_NOTE_FOCUS_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 const LAYOUT_STORAGE_KEY = 'yonote-layout-v1';
 const OFFLINE_EXIT_SUPPRESS_KEY = 'yonote-offline-exit-suppressed-v1';
@@ -284,17 +295,19 @@ function UnlockScreen({
             A focused Markdown workspace with local Mermaid and PlantUML rendering,
             designed for both cloud notes and private offline sessions.
           </p>
-          <div className="feature-pills" aria-label="YONOTE features">
-            <span>Markdown</span>
-            <span>Mermaid</span>
-            <span>PlantUML</span>
-            <span>PWA offline</span>
-          </div>
         </div>
 
         <form className="unlock-card" onSubmit={submit}>
+          <button className="offline-workspace-button" type="button" onClick={onOffline} disabled={submitting}>
+            <span className="offline-workspace-icon" aria-hidden="true"><AppIcon name="offline" /></span>
+            <span>
+              <strong>Open Private Offline Mode</strong>
+              <small>Notes and live diagrams are saved in this browser.</small>
+            </span>
+            <span className="offline-workspace-arrow" aria-hidden="true"><AppIcon name="arrow-right" /></span>
+          </button>
+          <div className="unlock-divider"><span>Cloud workspace</span></div>
           <div className="unlock-card-heading">
-            <span className="section-label">Cloud workspace</span>
             <h2>Open your notes</h2>
             <p>Enter your access key. The key and session token stay out of browser storage.</p>
           </div>
@@ -308,7 +321,6 @@ function UnlockScreen({
               value={key}
               onChange={(event: ChangeEvent<HTMLInputElement>) => setKey(event.target.value)}
               autoComplete="current-password"
-              autoFocus
               maxLength={512}
               placeholder="Enter access key"
               aria-describedby="access-key-help"
@@ -330,15 +342,6 @@ function UnlockScreen({
             {submitting ? 'Opening workspace…' : 'Open cloud notes'}
           </button>
 
-          <div className="unlock-divider"><span>Private workspace</span></div>
-          <button className="offline-workspace-button" type="button" onClick={onOffline} disabled={submitting}>
-            <span className="offline-workspace-icon" aria-hidden="true"><AppIcon name="offline" /></span>
-            <span>
-              <strong>Open Private Offline Mode</strong>
-              <small>Notes and live diagrams saved in browser storage. Nothing is sent to D1.</small>
-            </span>
-            <span className="offline-workspace-arrow" aria-hidden="true"><AppIcon name="arrow-right" /></span>
-          </button>
         </form>
         {offlineRecovery}
       </section>
@@ -350,7 +353,7 @@ export default function App() {
   const [initialLayout] = useState(getInitialLayout);
   const {
     initial: initialOffline, activity: offlineActivity, failure: offlineFailure, loadSaved, checkpoint,
-    listHistory, listTrash, readArchive, readAttachment,
+    listHistory, listTrash, readArchive, readAttachment, deleteTrashedNote, emptyTrash,
   } = useOfflineWorkspace();
   const [offlineReady, setOfflineReady] = useState(false);
   const [changingOffline, setChangingOffline] = useState(false);
@@ -369,10 +372,20 @@ export default function App() {
   const [deletedOfflineRecord, setDeletedOfflineRecord] = useState<OfflineTrashRecord | null>(null);
   const [deleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [offlineExitFailureOpen, setOfflineExitFailureOpen] = useState(false);
+  const [cloudLockDialogOpen, setCloudLockDialogOpen] = useState(false);
+  const [cloudLockError, setCloudLockError] = useState('');
+  const [cloudLockSaving, setCloudLockSaving] = useState(false);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const exitFailureDialogRef = useRef<HTMLDialogElement>(null);
+  const cloudLockDialogRef = useRef<HTMLDialogElement>(null);
+  const cloudLockAttemptRef = useRef(0);
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [mobileView, setMobileView] = useState<MobileView>('notes');
+  const [focusedPanel, setFocusedPanel] = useState<FocusedWorkspacePanel>(null);
+  const [mobileNoteFocus, setMobileNoteFocus] = useState(loadMobileNoteFocusPreference);
+  const undoToastTimerRef = useRef<number | null>(null);
+  const editorFocusTriggerRef = useRef<HTMLButtonElement>(null);
+  const previewFocusTriggerRef = useRef<HTMLButtonElement>(null);
   const [editSignal, setEditSignal] = useState(0);
   const [localPreview, setLocalPreview] = useState<LocalMarkdownPreview | null>(null);
   const [isLocalPreviewActive, setIsLocalPreviewActive] = useState(false);
@@ -404,6 +417,8 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
   const isOfflineMode = mode === 'offline';
+  const hasCloudDiagramDraft = mode === 'online'
+    && (liveUmlSource !== DEFAULT_LIVE_UML_SOURCE || liveMermaidSource !== DEFAULT_LIVE_MERMAID_SOURCE);
   const deferredSearch = useDeferredValue(search);
   const offlineDraft = useMemo<OfflineWorkspaceState | null>(() => isOfflineMode ? ({
     isActive: true,
@@ -437,6 +452,26 @@ export default function App() {
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(MOBILE_NOTE_FOCUS_KEY, String(mobileNoteFocus));
+    } catch {
+      // This optional per-device presentation setting does not affect note storage.
+    }
+  }, [mobileNoteFocus]);
+
+  useEffect(() => {
+    if (undoToastTimerRef.current !== null) window.clearTimeout(undoToastTimerRef.current);
+    undoToastTimerRef.current = null;
+    if (deletedOfflineRecord) {
+      undoToastTimerRef.current = window.setTimeout(() => setDeletedOfflineRecord(null), 10_000);
+    }
+    return () => {
+      if (undoToastTimerRef.current !== null) window.clearTimeout(undoToastTimerRef.current);
+      undoToastTimerRef.current = null;
+    };
+  }, [deletedOfflineRecord]);
 
   useEffect(() => {
     notesRef.current = notes;
@@ -477,6 +512,8 @@ export default function App() {
     setGlobalError('');
     setDeleteConfirmationOpen(false);
     setDeletedOfflineRecord(null);
+    setCloudLockDialogOpen(false);
+    setCloudLockError('');
     setSaveState('idle');
     dragDepthRef.current = 0;
     dirtyIdsRef.current.clear();
@@ -533,6 +570,13 @@ export default function App() {
     if (offlineExitFailureOpen && !dialog.open) dialog.showModal();
     else if (!offlineExitFailureOpen && dialog.open) dialog.close();
   }, [offlineExitFailureOpen]);
+
+  useEffect(() => {
+    const dialog = cloudLockDialogRef.current;
+    if (!dialog) return;
+    if (cloudLockDialogOpen && !dialog.open) dialog.showModal();
+    else if (!cloudLockDialogOpen && dialog.open) dialog.close();
+  }, [cloudLockDialogOpen]);
 
   useEffect(() => {
     function warnBeforeLeaving(event: BeforeUnloadEvent) {
@@ -601,15 +645,42 @@ export default function App() {
       lock();
       return;
     }
-    if (autoSaveRef.current && dirtyIdsRef.current.size > 0) {
-      for (const id of [...dirtyIdsRef.current]) void flushSave(id);
+    if (dirtyIdsRef.current.size > 0 || inFlightRef.current.size > 0 || hasCloudDiagramDraft) {
+      setCloudLockError('');
+      setCloudLockDialogOpen(true);
+      return;
     }
+    lock();
+  }
+
+  async function saveAndLockCloudWorkspace() {
+    const attempt = ++cloudLockAttemptRef.current;
+    setCloudLockSaving(true);
+    setCloudLockError('');
+    for (const id of [...dirtyIdsRef.current]) void flushSave(id);
     const waitUntil = Date.now() + 5000;
     while (inFlightRef.current.size > 0 && Date.now() < waitUntil) {
       await new Promise((resolve) => window.setTimeout(resolve, 50));
+      if (attempt !== cloudLockAttemptRef.current) return;
     }
-    if ((dirtyIdsRef.current.size > 0 || inFlightRef.current.size > 0)
-      && !window.confirm('This note has unsaved changes or a save is still in progress. Lock anyway and leave it unsaved?')) return;
+    if (attempt !== cloudLockAttemptRef.current) return;
+    if (dirtyIdsRef.current.size > 0 || inFlightRef.current.size > 0) {
+      setCloudLockError('A save failed or is still in progress. Stay here and retry, or discard changes after the request finishes.');
+      setCloudLockSaving(false);
+      return;
+    }
+    setCloudLockSaving(false);
+    setCloudLockDialogOpen(false);
+    lock();
+  }
+
+  function discardAndLockCloudWorkspace() {
+    if (cloudLockSaving) return;
+    if (inFlightRef.current.size > 0) {
+      setCloudLockError('A note save is already in progress and cannot be recalled. Wait for it to finish before discarding changes.');
+      return;
+    }
+    setCloudLockDialogOpen(false);
     lock();
   }
 
@@ -759,6 +830,15 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      const visibleOverlayOpen = Array.from(document.querySelectorAll('dialog[open], details[open]'))
+        .some((element) => element.getClientRects().length > 0);
+      if (event.key === 'Escape' && focusedPanel && !event.defaultPrevented && !visibleOverlayOpen) {
+        setFocusedPanel(null);
+        window.requestAnimationFrame(() => {
+          (focusedPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
+        });
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         if (mode === 'online' && selectedIdRef.current) void flushSave(selectedIdRef.current);
@@ -767,7 +847,38 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [checkpoint, flushSave, mode, offlineDraft]);
+  }, [checkpoint, flushSave, focusedPanel, mode, offlineDraft]);
+
+  useEffect(() => {
+    if (focusedPanel !== 'editor' || !workspaceRef.current) return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const updateInset = () => {
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      workspaceRef.current?.style.setProperty('--keyboard-inset', `${inset}px`);
+    };
+    updateInset();
+    viewport.addEventListener('resize', updateInset);
+    viewport.addEventListener('scroll', updateInset);
+    return () => {
+      viewport.removeEventListener('resize', updateInset);
+      viewport.removeEventListener('scroll', updateInset);
+      workspaceRef.current?.style.removeProperty('--keyboard-inset');
+    };
+  }, [focusedPanel]);
+
+  function exitFocusMode() {
+    const previousPanel = focusedPanel;
+    setFocusedPanel(null);
+    window.requestAnimationFrame(() => {
+      (previousPanel === 'editor' ? editorFocusTriggerRef.current : previewFocusTriggerRef.current)?.focus();
+    });
+  }
+
+  function enterFocusMode(panel: Exclude<FocusedWorkspacePanel, null>) {
+    document.querySelectorAll('details[open]').forEach((details) => details.removeAttribute('open'));
+    setFocusedPanel(panel);
+  }
 
   function startPanelResize(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || window.matchMedia('(max-width: 900px)').matches) return;
@@ -909,17 +1020,19 @@ export default function App() {
     setSaveState(resolveNoteSaveState(mode, id, dirtyIdsRef.current));
     setGlobalError('');
     setMobileView(isViewOnly ? 'preview' : 'editor');
+    if (mobileNoteFocus && window.matchMedia('(max-width: 768px)').matches) enterFocusMode(isViewOnly ? 'preview' : 'editor');
   }
 
   async function addNote(draft?: NoteDraft): Promise<boolean> {
     if (isOfflineMode) {
-      const note = createOfflineNote(draft?.title || 'Untitled offline note', draft?.content ?? '');
+      const note = createOfflineNote(draft?.title || 'Untitled offline note', draft ? draft.content : NEW_NOTE_CONTENT);
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
       setIsLocalPreviewActive(false);
       setIsViewOnly(false);
       setSaveState('offline');
       setMobileView('editor');
+      if (mobileNoteFocus && window.matchMedia('(max-width: 768px)').matches) enterFocusMode('editor');
       return true;
     }
 
@@ -930,7 +1043,9 @@ export default function App() {
     }
     setGlobalError('');
     try {
-      const note = await createNote(token, draft ? { title: draft.title || 'Untitled note', content: draft.content } : undefined);
+      const note = await createNote(token, draft
+        ? { title: draft.title || 'Untitled note', content: draft.content }
+        : { title: 'Untitled note', content: NEW_NOTE_CONTENT });
       if (workspaceGenerationRef.current !== generation || modeRef.current !== 'online') return false;
       setNotes((current) => [note, ...current]);
       setSelectedId(note.id);
@@ -938,6 +1053,7 @@ export default function App() {
       setIsViewOnly(false);
       setSaveState('saved');
       setMobileView('editor');
+      if (mobileNoteFocus && window.matchMedia('(max-width: 768px)').matches) enterFocusMode('editor');
       return true;
     } catch (cause) {
       if (workspaceGenerationRef.current === generation && modeRef.current === 'online') {
@@ -1249,11 +1365,37 @@ export default function App() {
     </>
   );
 
-  if (mode === 'offline' && appView === 'uml') {
+  const cloudLockDialog = (
+    <dialog
+      ref={cloudLockDialogRef}
+      className="delete-confirmation-dialog"
+      onClose={() => {
+        cloudLockAttemptRef.current++;
+        setCloudLockSaving(false);
+        setCloudLockDialogOpen(false);
+      }}
+      onClick={(event) => { if (event.target === cloudLockDialogRef.current) cloudLockDialogRef.current.close(); }}
+    >
+      <section className="delete-confirmation" aria-labelledby="cloud-lock-title">
+        <h2 id="cloud-lock-title">Lock Cloud Mode?</h2>
+        {hasCloudDiagramDraft && <p>Cloud Live Diagram source is kept only in this tab and will be cleared when you lock. It is never saved with your Cloud notes.</p>}
+        <p>Choose whether to save pending Cloud note changes before returning to the key screen.</p>
+        {cloudLockError && <p role="alert">{cloudLockError}</p>}
+        <div className="delete-confirmation-actions">
+          <button type="button" className="ghost-button" disabled={cloudLockSaving} onClick={() => setCloudLockDialogOpen(false)}>Stay</button>
+          <button type="button" className="delete-confirm-button" disabled={cloudLockSaving || inFlightRef.current.size > 0} onClick={discardAndLockCloudWorkspace}>Discard and Lock</button>
+          <button type="button" className="primary-button" disabled={cloudLockSaving} onClick={() => void saveAndLockCloudWorkspace()}>{cloudLockSaving ? 'Saving…' : 'Save and Lock'}</button>
+        </div>
+      </section>
+    </dialog>
+  );
+
+  if ((mode === 'offline' || mode === 'online') && appView === 'uml') {
     const generation = workspaceGenerationRef.current;
     return (
       <Suspense fallback={<WorkspaceLoading label="Loading diagram workspace…" />}>
         <LiveUmlWorkspace
+          workspaceMode={isOfflineMode ? 'offline' : 'online'}
           plantUmlSource={liveUmlSource}
           onPlantUmlSourceChange={(source) => {
             if (generation === workspaceGenerationRef.current && !offlineTransitionRef.current) setLiveUmlSource(source);
@@ -1266,9 +1408,10 @@ export default function App() {
           themePreference={themePreference}
           onThemeChange={setThemePreference}
           onClose={() => setAppView('notes')}
-          onExit={exitOfflineMode}
-          storageNotice={offlineRecovery}
-          savingLocally={offlineActivity === 'saving'}
+          onExit={isOfflineMode ? exitOfflineMode : lockCloudWorkspace}
+          storageNotice={isOfflineMode ? offlineRecovery : undefined}
+          workspaceNotice={isOfflineMode ? undefined : cloudLockDialog}
+          savingLocally={isOfflineMode && offlineActivity === 'saving'}
           canInstall={canInstall}
           onInstall={install}
         />
@@ -1301,7 +1444,7 @@ export default function App() {
         aria-label="Import Markdown file"
         onChange={handleImportInputChange}
       />
-      <header className="topbar">
+      <header className="topbar" inert={Boolean(focusedPanel)}>
         <div className="brand">
           <span>Y</span>
           <div className="brand-copy">
@@ -1311,10 +1454,10 @@ export default function App() {
         </div>
 
         <div className="topbar-context">
-          {isOfflineMode ? (
+          {isOfflineMode || mode === 'online' ? (
             <nav className="workspace-switcher" aria-label="Private workspace tools">
-              <button type="button" className="active" aria-current="page">Offline Notes</button>
-              <button type="button" onClick={() => setAppView('uml')}>Live Diagram</button>
+              <button type="button" className={appView === 'notes' ? 'active' : ''} aria-current={appView === 'notes' ? 'page' : undefined} onClick={() => setAppView('notes')}>{isOfflineMode ? 'Offline Notes' : 'Cloud Notes'}</button>
+              <button type="button" className={appView === 'uml' ? 'active' : ''} aria-current={appView === 'uml' ? 'page' : undefined} onClick={() => setAppView('uml')}>Live Diagram</button>
             </nav>
           ) : (
             <span className="cloud-context" title="Live Diagram is available in Private Offline Mode"><AppIcon name="cloud" /> Cloud notes · Diagram offline</span>
@@ -1345,21 +1488,36 @@ export default function App() {
               if (selectedId) void flushSave(selectedId);
             }}
           />
-          {canInstall && <button className="ghost-button quiet" type="button" onClick={() => void install()}>Install</button>}
-          <ThemeSelect compact value={themePreference} onChange={setThemePreference} />
-          <button className="ghost-button" type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
+          {canInstall && <button className="ghost-button quiet topbar-desktop-action" type="button" onClick={() => void install()}>Install</button>}
+          <div className="topbar-desktop-action"><ThemeSelect compact value={themePreference} onChange={setThemePreference} /></div>
+          <button className="ghost-button topbar-desktop-action" type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit' : 'Lock'}</button>
+          <details className="topbar-app-menu">
+            <summary aria-label="App menu" title="App menu">⋯</summary>
+            <div className="topbar-app-menu-content">
+              {mode === 'online' && (
+                <button type="button" aria-pressed={autoSave} onClick={toggleAutoSave}>Auto-save: {autoSave ? 'On' : 'Off'}</button>
+              )}
+              <button type="button" aria-pressed={mobileNoteFocus} onClick={() => setMobileNoteFocus((current) => !current)}>
+                Open notes in Focus on mobile: {mobileNoteFocus ? 'On' : 'Off'}
+              </button>
+              {canInstall && <button type="button" onClick={() => void install()}>Install YONOTE</button>}
+              <ThemeSelect compact value={themePreference} onChange={setThemePreference} />
+              <button type="button" onClick={() => isOfflineMode ? void exitOfflineMode() : void lockCloudWorkspace()}>{isOfflineMode ? 'Exit Private Mode' : 'Lock Cloud Mode'}</button>
+            </div>
+          </details>
         </div>
       </header>
 
       {isOfflineMode && (
-        <div className="offline-banner">
+        <div className="offline-banner" inert={Boolean(focusedPanel)}>
           <AppIcon name="offline" />
           <span><strong>Private Offline Mode</strong> · Notes and diagrams are saved locally in this browser. Nothing is sent to D1.</span>
         </div>
       )}
-      {isOfflineMode && offlineRecovery}
-      {globalError && <div className="global-error" role="alert">{globalError}</div>}
-      <dialog
+      <div inert={Boolean(focusedPanel)}>{isOfflineMode && offlineRecovery}</div>
+      {!isOfflineMode && cloudLockDialog}
+      {globalError && <div className="global-error" role="alert" inert={Boolean(focusedPanel)}>{globalError}</div>}
+          <dialog
         ref={deleteDialogRef}
         className="delete-confirmation-dialog"
         onClose={() => setDeleteConfirmationOpen(false)}
@@ -1395,7 +1553,7 @@ export default function App() {
         id="workspace-content"
         tabIndex={-1}
         ref={workspaceRef}
-        className={`workspace ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${effectiveViewOnly ? 'view-only-mode' : ''} ${isDraggingFile ? 'is-dragging-file' : ''}`}
+        className={`workspace ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${effectiveViewOnly ? 'view-only-mode' : ''} ${isDraggingFile ? 'is-dragging-file' : ''} ${focusedPanel ? `is-focused focus-${focusedPanel}` : ''}`}
         onDragEnter={handleWorkspaceDragEnter}
         onDragOver={handleWorkspaceDragOver}
         onDragLeave={handleWorkspaceDragLeave}
@@ -1407,6 +1565,17 @@ export default function App() {
           } as CSSProperties
         }
       >
+        {focusedPanel && (
+          <button className="workspace-focus-exit" type="button" onClick={exitFocusMode}>
+            <AppIcon name="chevron-left" />Back
+          </button>
+        )}
+        {focusedPanel === 'preview' && selectedNote && !activeLocalPreview && (
+          <button className="workspace-focus-edit" type="button" onClick={() => {
+            setFocusedPanel(null);
+            enableEditMode();
+          }}>Edit</button>
+        )}
         {sidebarCollapsed && (
           <div className="sidebar-restore-rail">
             <button
@@ -1441,60 +1610,59 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <div className="sidebar-heading-actions">
+            <div className="sidebar-search">
+              <AppIcon name="search" />
+              <input
+                type="search"
+                placeholder="Search title or content"
+                aria-label="Search notes"
+                value={search}
+                onChange={(event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
+              />
+              {search && (
+                <button type="button" aria-label="Clear search" title="Clear search" onClick={() => setSearch('')}><AppIcon name="x" /></button>
+              )}
+            </div>
+            <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
+          </div>
+
+          <details className="sidebar-tools">
+            <summary>Workspace tools</summary>
+            <div className="sidebar-tools-content">
               <button
                 className="ghost-button compact button-with-icon sidebar-import-button"
                 type="button"
                 aria-label="Import Markdown file"
-                title={
-                  isOfflineMode
-                    ? 'Import Markdown file (.md, .markdown, .txt) as a view-only offline note'
-                    : 'Import Markdown file (.md, .markdown, .txt) as view-only preview'
-                }
+                title={isOfflineMode ? 'Import one Markdown file as a view-only Offline Note' : 'Import one Markdown file as a view-only preview'}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <AppIcon name="upload" />
-                <span>{isOfflineMode ? 'Import one file' : 'Import as preview'}</span>
+                <AppIcon name="upload" /><span>{isOfflineMode ? 'Import one file' : 'Import as preview'}</span>
               </button>
-              <button className="primary-button compact button-with-icon sidebar-new-button" type="button" onClick={() => void addNote()}><AppIcon name="plus" />New note</button>
+              <QuickCapture onSave={addNote} />
+              {offlineDraft && (
+                <>
+                  <WorkspaceBackupControls getCurrentState={getOfflineDraft} onRestore={restoreOfflineBackup} readArchive={readArchive} />
+                  <OfflineArchiveControls
+                    selectedNote={selectedNote}
+                    listHistory={listHistory}
+                    listTrash={listTrash}
+                    onRestoreVersion={restoreOfflineVersion}
+                    onRecoverNote={recoverOfflineNote}
+                    onDeleteTrashedNote={deleteTrashedNote}
+                    onEmptyTrash={emptyTrash}
+                  />
+                  <OfflineStorageUsage />
+                  <BulkMarkdownControls
+                    notes={offlineDraft.notes}
+                    diagrams={{ liveUmlSource: offlineDraft.liveUmlSource, liveMermaidSource: offlineDraft.liveMermaidSource }}
+                    onImport={importMarkdownBatch}
+                    readAttachments={readExportAttachments}
+                  />
+                </>
+              )}
+              {!isOfflineMode && <BulkMarkdownControls notes={notes} />}
             </div>
-          </div>
-
-          <div className="sidebar-search">
-            <AppIcon name="search" />
-            <input
-              type="search"
-              placeholder="Search title or content"
-              aria-label="Search notes"
-              value={search}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
-            />
-            {search && (
-              <button type="button" aria-label="Clear search" title="Clear search" onClick={() => setSearch('')}><AppIcon name="x" /></button>
-            )}
-          </div>
-
-          <QuickCapture onSave={addNote} />
-          {offlineDraft && (
-            <>
-              <WorkspaceBackupControls getCurrentState={getOfflineDraft} onRestore={restoreOfflineBackup} readArchive={readArchive} />
-              <OfflineArchiveControls
-                selectedNote={selectedNote}
-                listHistory={listHistory}
-                listTrash={listTrash}
-                onRestoreVersion={restoreOfflineVersion}
-                onRecoverNote={recoverOfflineNote}
-              />
-              <OfflineStorageUsage />
-              <BulkMarkdownControls
-                notes={offlineDraft.notes}
-                diagrams={{ liveUmlSource: offlineDraft.liveUmlSource, liveMermaidSource: offlineDraft.liveMermaidSource }}
-                onImport={importMarkdownBatch}
-                readAttachments={readExportAttachments}
-              />
-            </>
-          )}
-          {!isOfflineMode && <BulkMarkdownControls notes={notes} />}
+          </details>
 
           <div className="note-list">
             {localPreview && (
@@ -1575,6 +1743,9 @@ export default function App() {
                       ref={titleInputRef}
                       className="title-input"
                       value={selectedNote.title}
+                      placeholder={mode === 'online' && titleIsPlaceholder(selectedNote.title)
+                        ? titleFromFirstHeading(selectedNote.content) || 'Note title'
+                        : 'Note title'}
                       onChange={(event: ChangeEvent<HTMLInputElement>) => editSelected({ title: event.target.value })}
                       aria-label="Note title"
                       maxLength={200}
@@ -1595,35 +1766,18 @@ export default function App() {
                       </button>
                     )}
                   </span>
+                  <button ref={editorFocusTriggerRef} className="focus-toggle" type="button" aria-label="Focus editor" title="Focus editor" onClick={() => enterFocusMode('editor')}>Focus</button>
                 </div>
                 <div className="document-actions" aria-label="Note actions">
-                  <button
-                    className="icon-button button-with-icon"
-                    type="button"
-                    aria-pressed={isViewOnly}
-                    title="Switch to view-only preview mode"
-                    onClick={enableViewOnlyMode}
-                  >
-                    <AppIcon name="eye" />View only
-                  </button>
-                  <button className="icon-button button-with-icon" type="button" title={selectedNote.isPinned ? 'Unpin note' : 'Pin note'} onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}>
-                    <AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin' : 'Pin'}
-                  </button>
-                  {isOfflineMode && !effectiveViewOnly && (
-                    <OfflineAttachmentPicker key={selectedNote.id} onAttach={(file) => attachOfflineFile(selectedNote.id, file)} />
-                  )}
-                  {!isOfflineMode && token && (
-                    <ShareButton
-                      key={selectedNote.id}
-                      token={token}
-                      note={selectedNote}
-                      onBeforeOpen={() => flushSave(selectedNote.id)}
-                    />
-                  )}
-                  <button className="icon-button button-with-icon" type="button" title="Download Markdown" onClick={downloadSelected}><AppIcon name="download" />Download Markdown</button>
                   <details className="note-actions-more">
-                    <summary aria-label="More note actions" title="More note actions">More</summary>
+                    <summary aria-label="Note actions" title="Note actions">More</summary>
                     <div className="note-actions-menu">
+                      <button type="button" onClick={enableViewOnlyMode}><AppIcon name="eye" />View only</button>
+                      <button type="button" onClick={() => editSelected({ isPinned: !selectedNote.isPinned })}><AppIcon name="pin" />{selectedNote.isPinned ? 'Unpin note' : 'Pin note'}</button>
+                      {isOfflineMode && !effectiveViewOnly && <OfflineAttachmentPicker key={selectedNote.id} onAttach={(file) => attachOfflineFile(selectedNote.id, file)} />}
+                      {!isOfflineMode && token && <ShareButton key={selectedNote.id} token={token} note={selectedNote} onBeforeOpen={() => flushSave(selectedNote.id)} />}
+                      <button type="button" onClick={downloadSelected}><AppIcon name="download" />Download Markdown</button>
+                      <hr />
                       <button className="danger" type="button" onClick={() => setDeleteConfirmationOpen(true)}><AppIcon name="trash" />Delete note</button>
                     </div>
                   </details>
@@ -1783,6 +1937,7 @@ export default function App() {
                   ? 'Editing locked · Switch to Edit to modify'
                   : 'Markdown · Diagrams · Charts'}
             </span>
+            <button ref={previewFocusTriggerRef} className="focus-toggle" type="button" onClick={() => enterFocusMode('preview')}>Focus</button>
           </div>
           {!activeLocalPreview && outline && outline.noteId === selectedNote?.id && (
             <MarkdownOutline
@@ -1816,9 +1971,9 @@ export default function App() {
           </div>
         </section>
       </div>
-      <nav className="mobile-bottom-bar" aria-label="Workspace shortcuts">
+      <nav className="mobile-bottom-bar" aria-label="Workspace shortcuts" inert={Boolean(focusedPanel)}>
         <button type="button" onClick={() => setMobileView('notes')}><AppIcon name="file" /><span>Notes</span></button>
-        {isOfflineMode && <button type="button" onClick={() => setAppView('uml')}><AppIcon name="offline" /><span>Diagram</span></button>}
+        {(mode === 'online' || isOfflineMode) && <button type="button" onClick={() => setAppView('uml')}><AppIcon name="offline" /><span>Diagram</span></button>}
         <button type="button" onClick={() => void addNote()}><AppIcon name="plus" /><span>New note</span></button>
         <button type="button" onClick={() => {
           setMobileView('notes');

@@ -7,8 +7,8 @@ import rehypeSanitize from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 import { rehypeMarkdownTasks, setMarkdownTaskChecked } from './markdownTasks.ts';
 
-function taskOffsets(source: string): number[] {
-  const html = renderToStaticMarkup(createElement(ReactMarkdown, {
+function taskMarkup(source: string): string {
+  return renderToStaticMarkup(createElement(ReactMarkdown, {
     children: source,
     remarkPlugins: [remarkGfm],
     rehypePlugins: [rehypeSanitize, rehypeMarkdownTasks],
@@ -19,6 +19,10 @@ function taskOffsets(source: string): number[] {
       },
     },
   }));
+}
+
+function taskOffsets(source: string): number[] {
+  const html = taskMarkup(source);
   return Array.from(html.matchAll(/data-offset="(\d+)"/g), ([, value]) => Number(value));
 }
 
@@ -43,4 +47,21 @@ test('rejects a missing or misaligned marker and preserves already-checked upper
   assert.equal(setMarkdownTaskChecked('- [ ] A', 1, true), null);
   assert.equal(setMarkdownTaskChecked('- no task', 2, true), null);
   assert.equal(setMarkdownTaskChecked('- [X] A', 2, true), '- [X] A');
+});
+
+test('renders empty GFM task markers as togglable checkboxes with their original source offsets', () => {
+  const source = '- [ ]\n- [x]\n- [ ] Has text';
+  const offsets = taskOffsets(source);
+
+  assert.deepEqual(offsets, [source.indexOf('[ ]'), source.indexOf('[x]'), source.lastIndexOf('[ ]')]);
+  assert.equal(setMarkdownTaskChecked(source, offsets[0], true), '- [x]\n- [x]\n- [ ] Has text');
+});
+
+test('preserves nested list children and GFM list classes below an empty parent task', () => {
+  const source = '- [ ]\n  - Nested child';
+  const html = taskMarkup(source);
+
+  assert.deepEqual(taskOffsets(source), [source.indexOf('[ ]')]);
+  assert.match(html, /<ul class="contains-task-list">\s*<li class="task-list-item"><input/);
+  assert.match(html, /<ul>\s*<li>Nested child<\/li>\s*<\/ul>/);
 });

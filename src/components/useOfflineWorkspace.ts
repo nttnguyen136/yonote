@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { OfflineSaveOptions } from '../lib/offlineArchive.ts';
+import type { OfflineSaveOptions, OfflineTrashRecord } from '../lib/offlineArchive.ts';
 import { OfflineStorageConflict, openOfflineWorkspace } from '../lib/offlineDatabase.ts';
 import type { OfflineDatabase, OfflineSnapshot } from '../lib/offlineDatabase.ts';
 import type { OfflineWorkspaceState } from '../lib/offlineStorage.ts';
@@ -59,6 +59,7 @@ export function useOfflineWorkspace() {
   const snapshotRef = useRef<OfflineSnapshot | null>(null);
   const desiredRef = useRef<Checkpoint | null>(null);
   const writerRef = useRef<Promise<boolean> | null>(null);
+  const archiveWriterRef = useRef<Promise<void> | null>(null);
   const failureRef = useRef<OfflineStorageFailure | null>(null);
   const generationRef = useRef(0);
 
@@ -72,6 +73,7 @@ export function useOfflineWorkspace() {
     setActivity('loading');
     try {
       await writerRef.current;
+      await archiveWriterRef.current;
       let database = databaseRef.current;
       let snapshot: OfflineSnapshot;
       if (database) {
@@ -112,6 +114,9 @@ export function useOfflineWorkspace() {
 
   const checkpoint = useCallback((state: OfflineWorkspaceState, retry = false, options?: OfflineSaveOptions): Promise<boolean> => {
     desiredRef.current = { state, options };
+    if (archiveWriterRef.current) {
+      return archiveWriterRef.current.then(() => checkpoint(state, retry, options));
+    }
     const generation = generationRef.current;
     if (failureRef.current && (!retry || failureRef.current.conflict)) return Promise.resolve(false);
     if (writerRef.current) return writerRef.current;
@@ -173,6 +178,7 @@ export function useOfflineWorkspace() {
 
   const getOpenDatabase = useCallback(async () => {
     await writerRef.current;
+    await archiveWriterRef.current;
     const database = databaseRef.current;
     const snapshot = snapshotRef.current;
     if (!database || !snapshot) throw new Error('The offline workspace is unavailable.');
@@ -220,6 +226,57 @@ export function useOfflineWorkspace() {
     return readWithRecovery((database) => database.readAttachment(id));
   }, [readWithRecovery]);
 
+  const mutateTrash = useCallback((
+    mutate: (database: OfflineDatabase, snapshot: OfflineSnapshot) => Promise<OfflineSnapshot>,
+  ): Promise<void> => {
+    const generation = generationRef.current;
+    const previousArchiveWrite = archiveWriterRef.current;
+    const pendingWorkspaceWrite = writerRef.current;
+    const operation = Promise.resolve(previousArchiveWrite)
+      .then(() => pendingWorkspaceWrite)
+      .then(async () => {
+        if (generation !== generationRef.current) throw new Error('The offline workspace changed while Trash was being updated.');
+        const database = databaseRef.current;
+        const snapshot = snapshotRef.current;
+        if (!database || !snapshot) throw new Error('The offline workspace is unavailable.');
+        let activeDatabase = database;
+        let updated: OfflineSnapshot;
+        try {
+          updated = await mutate(activeDatabase, snapshot);
+        } catch (error) {
+          if (!canRetryStorageError(error)) throw error;
+          const reopened = await openOfflineWorkspace();
+          if (generation !== generationRef.current) {
+            reopened.close();
+            throw new Error('The offline workspace changed while Trash was being updated.');
+          }
+          if (reopened.snapshot.revision !== snapshot.revision) {
+            reopened.close();
+            throw new OfflineStorageConflict();
+          }
+          activeDatabase.close();
+          activeDatabase = reopened;
+          databaseRef.current = reopened;
+          updated = await mutate(activeDatabase, reopened.snapshot);
+        }
+        if (generation !== generationRef.current) throw new Error('The offline workspace changed while Trash was being updated.');
+        snapshotRef.current = updated;
+      });
+    const settled = operation.then(() => undefined, () => undefined);
+    archiveWriterRef.current = settled;
+    return operation.finally(() => {
+      if (archiveWriterRef.current === settled) archiveWriterRef.current = null;
+    });
+  }, []);
+
+  const deleteTrashedNote = useCallback(async (record: OfflineTrashRecord) => {
+    await mutateTrash((database, snapshot) => database.deleteTrashedNote(snapshot, record));
+  }, [mutateTrash]);
+
+  const emptyTrash = useCallback(async (records: OfflineTrashRecord[]) => {
+    await mutateTrash((database, snapshot) => database.emptyTrash(snapshot, records));
+  }, [mutateTrash]);
+
   useEffect(() => {
     let cancelled = false;
     void loadSaved().then((state) => {
@@ -233,6 +290,7 @@ export function useOfflineWorkspace() {
       snapshotRef.current = null;
       desiredRef.current = null;
       writerRef.current = null;
+      archiveWriterRef.current = null;
     };
   }, [loadSaved]);
 
@@ -251,5 +309,5 @@ export function useOfflineWorkspace() {
     }
   }, [activity, failure]);
 
-  return { initial, activity, failure, loadSaved, checkpoint, listHistory, listTrash, readArchive, readAttachment };
+  return { initial, activity, failure, loadSaved, checkpoint, listHistory, listTrash, readArchive, readAttachment, deleteTrashedNote, emptyTrash };
 }
