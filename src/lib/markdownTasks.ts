@@ -17,12 +17,44 @@ function taskText(node: ElementContent): string {
   return node.children.map(taskText).join('');
 }
 
-function annotateTask(item: Element, source: string): void {
+function addClassName(element: Element, className: string): void {
+  const value = element.properties.className;
+  const classes = Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+  if (!classes.includes(className)) element.properties.className = [...classes, className];
+}
+
+function annotateTask(item: Element, source: string, parent: Root | Element): void {
   const start = item.position?.start.offset;
   const firstElement = item.children.find((child) => child.type === 'element');
   const container = firstElement?.tagName === 'p' ? firstElement : item;
   const checkbox = container.children.find((child) => child.type === 'element');
-  if (start === undefined || checkbox?.tagName !== 'input' || checkbox.properties.type !== 'checkbox') return;
+  if (start === undefined) return;
+
+  if (checkbox?.tagName !== 'input' || checkbox.properties.type !== 'checkbox') {
+    const emptyMarker = container.children.find((child) => child.type === 'text' && /^\s*\[[ \txX]\]\s*$/.test(child.value));
+    const end = item.position?.end.offset;
+    if (!emptyMarker || end === undefined) return;
+
+    const marker = TASK_MARKER.exec(source.slice(start, end));
+    if (!marker) return;
+    const checked = marker[1].toLowerCase() === 'x';
+    const input: Element = {
+      type: 'element',
+      tagName: 'input',
+      properties: { type: 'checkbox', checked, disabled: true },
+      children: [],
+      position: emptyMarker.position,
+      data: { taskMarkerOffset: start + marker.index, taskLabel: 'Task' },
+    };
+    const markerIndex = container.children.indexOf(emptyMarker);
+    if (markerIndex < 0) return;
+    container.children.splice(markerIndex, 1, input);
+    addClassName(item, 'task-list-item');
+    if (parent.type === 'element' && (parent.tagName === 'ul' || parent.tagName === 'ol')) {
+      addClassName(parent, 'contains-task-list');
+    }
+    return;
+  }
 
   // GFM positions the first text after the marker and leaves its generated input without a position.
   const contentStart = container.children.find((child) => child.position)?.position?.start.offset;
@@ -47,7 +79,7 @@ export function rehypeMarkdownTasks() {
     function visit(parent: Root | Element): void {
       for (const child of parent.children) {
         if (child.type !== 'element') continue;
-        if (child.tagName === 'li') annotateTask(child, source);
+        if (child.tagName === 'li') annotateTask(child, source, parent);
         visit(child);
       }
     }

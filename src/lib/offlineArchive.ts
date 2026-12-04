@@ -70,6 +70,6 @@ export function recoverTrashedNote(
     notes: [record.note, ...workspace.notes],
     appView: 'notes',
     selectedId: record.note.id,
-    isViewOnly: true,
+    isViewOnly: false,
   };
 }

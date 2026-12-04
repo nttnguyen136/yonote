@@ -34,6 +34,7 @@ export function MarkdownEditor({
   autoFocus = false,
   readOnly = false,
 }: MarkdownEditorProps) {
+  const [narrowToolbar, setNarrowToolbar] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 390);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tableSession, setTableSession] = useState<MarkdownTableSession | null>(null);
   const actions = useMemo<MarkdownAction[]>(() => {
@@ -48,17 +49,39 @@ export function MarkdownEditor({
       },
     }, ...formatting];
   }, []);
-  const primaryActions = actions.filter(({ title }) =>
-    ['Find and replace', 'Markdown table', 'Undo', 'Redo', 'Bold', 'Italic', 'Heading 1'].includes(title),
-  );
-  const moreActions = actions.filter((action) => !primaryActions.includes(action));
   const hostRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const moreSummaryRef = useRef<HTMLElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const editableCompartment = useRef(new Compartment()).current;
   const placeholderCompartment = useRef(new Compartment()).current;
+
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return;
+    const observer = new ResizeObserver(([entry]) => setNarrowToolbar(entry.contentRect.width <= 390));
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    function closeAddMenuOutside(event: PointerEvent) {
+      const menu = moreMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.removeAttribute('open');
+      }
+    }
+    document.addEventListener('pointerdown', closeAddMenuOutside);
+    return () => document.removeEventListener('pointerdown', closeAddMenuOutside);
+  }, []);
+
+  const primaryTitles = narrowToolbar
+    ? ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Insert link', 'Bullet list']
+    : ['Bold', 'Italic', 'Heading 1', 'Heading 2', 'Insert link', 'Bullet list', 'Inline code'];
+  const primaryActions = actions.filter(({ title }) => primaryTitles.includes(title));
+  const moreActions = actions.filter((action) => !primaryActions.includes(action));
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -176,17 +199,7 @@ export function MarkdownEditor({
 
   return (
     <div className="markdown-editor-shell" data-editor-theme={theme}>
-      <div className="markdown-editor-toolbar" role="toolbar" aria-label="Markdown formatting">
-        <button
-          type="button"
-          aria-label="Open command palette"
-          aria-haspopup="dialog"
-          aria-keyshortcuts={accessibleShortcut(paletteShortcut)}
-          title={`Command palette (${displayShortcut(paletteShortcut)})`}
-          onClick={() => setPaletteOpen(true)}
-        >
-          ⌘
-        </button>
+      <div ref={toolbarRef} className="markdown-editor-toolbar" role="toolbar" aria-label="Markdown formatting">
         {primaryActions.map((action) => (
           <button
             key={action.title}
@@ -211,8 +224,36 @@ export function MarkdownEditor({
             moreSummaryRef.current?.focus();
           }}
         >
-          <summary ref={moreSummaryRef} aria-label="More formatting options" title="More formatting options">More <span aria-hidden="true">⌄</span></summary>
+          <summary ref={moreSummaryRef} aria-label="Add formatting and editing actions" title="Add formatting and editing actions"><span aria-hidden="true">+</span><span className="markdown-toolbar-add-label">Add</span><span className="markdown-toolbar-add-chevron" aria-hidden="true">⌄</span></summary>
           <div className="markdown-toolbar-menu">
+            <button
+              className="markdown-toolbar-menu-close"
+              type="button"
+              aria-label="Close Add menu"
+              title="Close Add menu"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                moreMenuRef.current?.removeAttribute('open');
+                moreSummaryRef.current?.focus();
+              }}
+            >
+              Close <span aria-hidden="true">×</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Open command palette"
+              aria-haspopup="dialog"
+              aria-keyshortcuts={accessibleShortcut(paletteShortcut)}
+              title={`Command palette (${displayShortcut(paletteShortcut)})`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                moreMenuRef.current?.removeAttribute('open');
+                moreSummaryRef.current?.focus();
+                setPaletteOpen(true);
+              }}
+            >
+              <span>Command palette</span><kbd>{displayShortcut(paletteShortcut)}</kbd>
+            </button>
             {moreActions.map((action) => (
               <button
                 key={action.title}

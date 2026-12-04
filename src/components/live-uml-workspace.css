@@ -11,6 +11,11 @@ main.live-uml-shell .diagram-zoom-controls button { min-width: 44px; height: 44p
 main.live-uml-shell .diagram-zoom-controls .diagram-zoom-value { min-width: 56px; }
 main.live-uml-shell .diagram-zoom-controls .diagram-zoom-action { min-width: 48px; }
 
+@media (max-width: 1023px) {
+  main.live-uml-shell .live-uml-mobile-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  main.live-uml-shell .live-uml-mobile-tabs button { min-width: 0; }
+}
+
 @media (max-width: 767px) {
   main.live-uml-shell > .live-uml-toolbar .live-uml-template { min-width: 0; width: auto; }
   main.live-uml-shell .live-uml-more > summary,

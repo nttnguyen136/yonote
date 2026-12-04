@@ -101,6 +101,10 @@
   border-color: transparent;
   text-align: left;
 }
+.markdown-editor-toolbar .markdown-toolbar-menu .markdown-toolbar-menu-close {
+  justify-content: space-between;
+  border-bottom-color: var(--border);
+}
 .markdown-toolbar-menu kbd { color: var(--muted); font-size: .7rem; white-space: nowrap; }
 
 .markdown-editor-host {
@@ -239,17 +243,48 @@
 @media (max-width: 900px) {
   .markdown-editor-toolbar {
     min-height: 43px;
-    padding-inline: 7px;
+    gap: 0;
+    padding: 4px 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: visible;
   }
 
   .markdown-editor-toolbar button {
     min-width: 44px;
     min-height: 44px;
-    padding-inline: 9px;
+    width: 44px;
+    flex: 0 0 44px;
+    padding-inline: 0;
   }
 
-  .markdown-toolbar-more > summary { min-width: 44px; min-height: 44px; }
-  .markdown-editor-toolbar .markdown-toolbar-menu button { min-height: 44px; }
+  .markdown-toolbar-more {
+    position: sticky;
+    right: 0;
+    flex: 0 0 44px;
+    z-index: 6;
+    background: var(--bg-elevated);
+  }
+  .markdown-toolbar-more > summary {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    justify-content: center;
+    gap: 2px;
+    padding-inline: 0;
+  }
+  .markdown-editor-toolbar .markdown-toolbar-menu button { min-height: 44px; width: 100%; padding-inline: 9px; }
+  .markdown-editor-toolbar .markdown-toolbar-menu .markdown-toolbar-menu-close { position: sticky; top: 0; z-index: 1; background: var(--surface-raised); }
+  .markdown-editor-toolbar .markdown-toolbar-menu {
+    position: fixed;
+    z-index: 1000;
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: min(70dvh, calc(100dvh - 32px));
+    overscroll-behavior: contain;
+  }
 
 
   .markdown-editor-host .cm-search :is(.cm-textfield, button, label) { min-height: 40px; }
@@ -263,4 +298,13 @@
   .markdown-editor-host .cm-content {
     padding: 18px 16px 96px;
   }
+}
+
+@media (max-width: 390px) {
+  .markdown-toolbar-add-label,
+  .markdown-toolbar-add-chevron { display: none; }
+}
+
+@media (max-width: 359px) {
+  .markdown-editor-toolbar { flex-wrap: wrap; overflow: visible; }
 }

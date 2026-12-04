@@ -5,7 +5,7 @@
 }
 
 .offline-archive-actions > button {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .offline-archive-dialog {
@@ -47,8 +47,66 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: .5rem;
   overflow-wrap: anywhere;
+}
+
+.offline-archive-list > li > span {
+  flex: 1 1 100%;
+}
+
+.offline-archive-list > li > button {
+  min-height: 44px;
+}
+
+.offline-archive-trash-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: .75rem;
+}
+
+.offline-archive-trash-actions p {
+  flex: 1 1 16rem;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.offline-archive-trash-actions button {
+  min-height: 44px;
+}
+
+.offline-archive-confirmation {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--surface-raised);
+}
+
+.offline-archive-confirmation h3 {
+  margin-block-start: 0;
+}
+
+.offline-archive-confirmation ul {
+  max-height: min(12rem, 30dvh);
+  padding-inline-start: 1.25rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.offline-archive-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-start: 1rem;
+}
+
+.offline-archive-confirmation-actions button {
+  min-height: 44px;
 }
 
 .offline-archive-preview pre {
