@@ -586,6 +586,7 @@ a:focus-visible {
 .topbar-context { min-width: 0; display: flex; justify-content: center; }
 .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .topbar-app-menu { display: none; position: relative; }
+.app-shell > .topbar:has(.topbar-app-menu[open]) { z-index: 30; }
 .topbar-app-menu > summary {
   width: 42px;
   height: 42px;
@@ -942,10 +943,12 @@ a:focus-visible {
   justify-content: center;
 }
 .note-actions-more { position: relative; }
+.document-toolbar:has(.note-actions-more[open]) { position: relative; z-index: 10; }
 .note-actions-more > summary {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 6px 10px;
   color: var(--text-strong);
   background: var(--surface-raised);
@@ -977,13 +980,15 @@ a:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  color: var(--danger);
+  color: var(--text-strong);
   background: transparent;
   border: 0;
   border-radius: 6px;
   text-align: start;
 }
-.note-actions-menu button:hover { background: var(--danger-soft); }
+.note-actions-menu button:hover { background: var(--surface-hover); }
+.note-actions-menu > .danger { color: var(--danger); }
+.note-actions-menu > .danger:hover { background: var(--danger-soft); }
 .count-badge {
   min-width: 26px;
   height: 26px;
@@ -1222,6 +1227,7 @@ a:focus-visible {
   background: var(--bg-elevated);
 }
 .document-title-field { min-width: 190px; flex: 1 1 220px; display: grid; gap: 4px; }
+.document-title-field > .focus-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .title-input { width: 100%; min-height: 34px; padding: 6px 9px; border-radius: 8px; font-size: 1rem; font-weight: 700; }
 .document-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .document-actions button { white-space: nowrap; }
@@ -1762,9 +1768,14 @@ body.yonote-resizing .live-uml-resizer span {
   .document-title-field { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
   .document-title-field .title-input-wrap { flex: 1 1 auto; min-width: 0; }
   .document-title-field > .section-label { display: none; }
-  .document-title-field input { min-height: 40px; height: 40px; }
+  .editor-panel .document-title-field input { min-height: 44px; height: 44px; background: var(--bg); }
   .document-actions { margin-left: 0; overflow: visible; flex-wrap: nowrap; }
-  .note-actions-more > summary { min-height: 44px; }
+  .editor-panel .document-title-field > .focus-toggle,
+  .note-actions-more > summary { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .editor-panel .document-title-field > .focus-toggle span,
+  .note-actions-more > summary span { display: none; }
+  .editor-panel .document-title-field > .focus-toggle .app-icon,
+  .note-actions-more > summary .app-icon { width: 18px; height: 18px; }
   .editor-heading { display: none; }
   .markdown-editor { padding: 17px 16px 70px; font-size: 15px; }
   .markdown-body { padding: 24px 18px 72px; }
