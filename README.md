@@ -21,7 +21,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Tạo, sửa, xóa, tìm kiếm, ghim và export ghi chú Markdown.
 - Import hoặc kéo-thả file `.md` (`.md`, `.markdown`, `.txt`, tối đa 1 MB UTF-8): ở Cloud Mode mở bản xem tạm **View-only** trên RAM (kèm tùy chọn lưu thành Note mới hoặc cập nhật đè vào Note đang chọn); ở Private Offline Mode tự động tạo luôn thành một Offline Note mới ở chế độ **View-only** và lưu bền vững trên trình duyệt.
 - Chế độ đọc **View-only** cho phép ẩn khung soạn thảo để xem Preview toàn vùng làm việc và khóa chỉnh sửa nhầm cho đến khi chuyển lại sang `Edit`.
-- Ở Cloud Mode, có nút bật/tắt **Auto-save** trên Topbar (mặc định tắt, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
+- Ở Cloud Mode, có nút bật/tắt **Auto-save** trên Topbar (mặc định bật, lưu tùy chọn trong `localStorage`; khi bật sẽ tự động lưu sau 800 ms), kết hợp nút **Save** thủ công và phím tắt `Ctrl/Cmd + S`.
 - Phát hiện conflict khi nhiều tab cùng sửa một note.
 - GitHub Flavored Markdown, Mermaid và PlantUML render ngay trong trình duyệt.
 - Preview hỗ trợ công thức KaTeX, GitHub callouts, tô màu và sao chép code, mục lục tự động, liên kết tiêu đề, YAML frontmatter và chú thích. Xem [cú pháp và ví dụ](docs/features/rich-markdown.md).
@@ -33,7 +33,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 - Cài đặt như PWA; application shell dùng được sau lần mở online đầu tiên.
 - CodeMirror 6 cho Markdown và diagram source, gồm tìm kiếm, undo/redo, line numbers, fold, bracket matching, phím tắt và toolbar định dạng.
 - [Command Palette, Slash Commands và Find and Replace](docs/features/editor-commands.md), [Quick Capture và mẫu ghi chú](docs/features/quick-capture.md), [checklists và outline](docs/features/editor-checklists-and-outline.md), cùng [trình sửa bảng Markdown](docs/features/markdown-table-editor.md).
-- Live Diagram cho Mermaid và PlantUML trong Private Offline Mode, với split pane có thể resize và canvas hỗ trợ zoom, pan, fit, fullscreen.
+- Live Diagram cho Mermaid và PlantUML trong Private Offline Mode, với split pane có thể resize và canvas hỗ trợ zoom, pan, fit, fullscreen. Diagram được render hoàn toàn trong trình duyệt để giữ nguyên mã nguồn riêng tư và hoạt động khi mất mạng; hiện chưa có trong Cloud Mode.
 
 ## Hai chế độ dữ liệu
 
@@ -46,7 +46,7 @@ YONOTE là ứng dụng ghi chú Markdown single-user, ưu tiên riêng tư, ch�
 | Live Diagram | Không | Có |
 | Sau refresh/đóng app | Nhập key lại, dữ liệu vẫn ở D1 | Tự động khôi phục lại Offline Mode và toàn bộ dữ liệu local |
 
-Private Offline Mode lưu note, lịch sử, thùng rác, tệp đính kèm và mã nguồn Live Diagram trong IndexedDB, hoàn toàn không gọi Notes API hay đồng bộ lên D1. Dữ liệu `localStorage` cũ được giữ lại sau khi chuyển đổi. Khi nhấn F5, ứng dụng mở lại vị trí đã lưu. Khi bấm **Exit**, ứng dụng lưu thành công trước khi quay về màn hình chính.
+Private Offline Mode lưu note, lịch sử, thùng rác, tệp đính kèm và mã nguồn Live Diagram trong IndexedDB, hoàn toàn không gọi Notes API hay đồng bộ lên D1. Dữ liệu `localStorage` cũ được giữ lại sau khi chuyển đổi. Khi nhấn F5, ứng dụng mở lại vị trí đã lưu. Khi bấm **Exit**, ứng dụng lưu trước khi quay về màn hình chính; nếu không lưu được, bạn có thể ở lại, xuất bản nháp rồi thoát, hoặc xác nhận thoát với bản lưu gần nhất.
 
 Xem [chuyển đổi và khôi phục dữ liệu](docs/guides/offline-storage.md), [sao lưu workspace](docs/features/workspace-backup.md) và [nhập/xuất Markdown hàng loạt](docs/features/bulk-markdown.md).
 

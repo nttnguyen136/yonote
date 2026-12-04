@@ -28,8 +28,17 @@ function describeFailure(error: unknown, operation: OfflineStorageFailure['opera
   return {
     operation,
     conflict,
-    message: error instanceof Error ? error.message : 'Browser storage is unavailable.',
+    message: conflict
+      ? 'This workspace changed in another tab. Export your draft or reload the latest saved copy.'
+      : operation === 'save'
+        ? 'YONOTE could not save this change. Your draft is still open; export it or retry after checking browser storage.'
+        : 'YONOTE could not open local storage. Your existing data has not been removed; close other YONOTE tabs and retry.',
   };
+}
+
+function canRetryStorageError(error: unknown): boolean {
+  return error instanceof DOMException
+    && ['AbortError', 'InvalidStateError', 'TransactionInactiveError', 'UnknownError'].includes(error.name);
 }
 
 function sameWorkspace(current: OfflineWorkspaceState | undefined, next: OfflineWorkspaceState): boolean {
@@ -66,7 +75,18 @@ export function useOfflineWorkspace() {
       let database = databaseRef.current;
       let snapshot: OfflineSnapshot;
       if (database) {
-        snapshot = await database.load();
+        try {
+          snapshot = await database.load();
+        } catch (error) {
+          if (!canRetryStorageError(error)) throw error;
+          database.close();
+          database = await openOfflineWorkspace();
+          if (generation !== generationRef.current) {
+            database.close();
+            return null;
+          }
+          snapshot = database.snapshot;
+        }
       } else {
         database = await openOfflineWorkspace();
         snapshot = database.snapshot;
@@ -107,11 +127,30 @@ export function useOfflineWorkspace() {
     // Schedule the writer after publishing its promise so synchronous callers
     // can coalesce their snapshots without opening overlapping transactions.
     const writer = Promise.resolve().then(async () => {
+      let activeDatabase = database;
       let saved = base;
       try {
         let desired = desiredRef.current;
         while (generation === generationRef.current && desired && (desired.options || !sameWorkspace(saved.state, desired.state))) {
-          saved = await database.save(saved, desired.state, desired.options);
+          try {
+            saved = await activeDatabase.save(saved, desired.state, desired.options);
+          } catch (error) {
+            if (!canRetryStorageError(error)) throw error;
+            const reopened = await openOfflineWorkspace();
+            if (generation !== generationRef.current) {
+              reopened.close();
+              return false;
+            }
+            if (reopened.snapshot.revision !== saved.revision) {
+              reopened.close();
+              throw new OfflineStorageConflict();
+            }
+            activeDatabase.close();
+            activeDatabase = reopened;
+            databaseRef.current = reopened;
+            saved = reopened.snapshot;
+            saved = await reopened.save(saved, desired.state, desired.options);
+          }
           if (generation !== generationRef.current) return false;
           snapshotRef.current = saved;
           if (desiredRef.current === desired) desiredRef.current = { state: desired.state };
@@ -140,25 +179,46 @@ export function useOfflineWorkspace() {
     return { database, revision: snapshot.revision };
   }, []);
 
-  const listHistory = useCallback(async (noteId: string) => {
-    const { database } = await getOpenDatabase();
-    return database.listHistory(noteId);
+  const readWithRecovery = useCallback(async <T,>(read: (database: OfflineDatabase) => Promise<T>): Promise<T> => {
+    const generation = generationRef.current;
+    const { database, revision } = await getOpenDatabase();
+    try {
+      return await read(database);
+    } catch (error) {
+      if (!canRetryStorageError(error)) throw error;
+      const reopened = await openOfflineWorkspace();
+      if (generation !== generationRef.current) {
+        reopened.close();
+        throw new Error('The offline workspace changed while storage was reopening. Retry the action.');
+      }
+      if (reopened.snapshot.revision !== revision) {
+        reopened.close();
+        throw new OfflineStorageConflict();
+      }
+      database.close();
+      databaseRef.current = reopened;
+      return read(reopened);
+    }
   }, [getOpenDatabase]);
+
+  const listHistory = useCallback(async (noteId: string) => {
+    return readWithRecovery((database) => database.listHistory(noteId));
+  }, [readWithRecovery]);
 
   const listTrash = useCallback(async () => {
-    const { database } = await getOpenDatabase();
-    return database.listTrash();
-  }, [getOpenDatabase]);
+    return readWithRecovery((database) => database.listTrash());
+  }, [readWithRecovery]);
 
   const readArchive = useCallback(async () => {
-    const { database, revision } = await getOpenDatabase();
-    return database.readArchive(revision);
-  }, [getOpenDatabase]);
+    return readWithRecovery(async (database) => {
+      const { revision } = await getOpenDatabase();
+      return database.readArchive(revision);
+    });
+  }, [getOpenDatabase, readWithRecovery]);
 
   const readAttachment = useCallback(async (id: string) => {
-    const { database } = await getOpenDatabase();
-    return database.readAttachment(id);
-  }, [getOpenDatabase]);
+    return readWithRecovery((database) => database.readAttachment(id));
+  }, [readWithRecovery]);
 
   useEffect(() => {
     let cancelled = false;

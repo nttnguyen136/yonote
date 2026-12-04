@@ -5,7 +5,7 @@ import './offline-archive.css';
 
 type ArchivePanel = 'history' | 'trash';
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 export function OfflineArchiveControls({
   selectedNote,
@@ -87,9 +87,15 @@ export function OfflineArchiveControls({
         aria-labelledby={titleId}
         ref={dialog}
         onCancel={(event) => { if (restoringRef.current) event.preventDefault(); }}
+        onClick={(event) => {
+          if (event.target === dialog.current && !restoringRef.current) dialog.current.close();
+        }}
         onClose={() => { request.current++; }}
       >
-        <h2 id={titleId}>{panel === 'history' ? 'Note history' : 'Trash'}</h2>
+        <header className="offline-archive-heading">
+          <h2 id={titleId}>{panel === 'history' ? 'Note history' : 'Trash'}</h2>
+          <button className="ghost-button compact" type="button" aria-label={`Close ${panel === 'history' ? 'note history' : 'Trash'}`} title="Close" disabled={restoring} onClick={() => dialog.current?.close()}>×</button>
+        </header>
         {loading && <p role="status">Loading offline archive…</p>}
         {error && <p role="alert">{error}</p>}
         {!loading && panel === 'history' && (

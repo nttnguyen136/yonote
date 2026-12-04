@@ -13,6 +13,7 @@ import { ThemeSelect } from './ThemeSelect';
 import { PlantUmlBlock } from './PlantUmlBlock';
 import { DEFAULT_LIVE_MERMAID_SOURCE, DEFAULT_LIVE_UML_SOURCE } from '../lib/diagramDefaults';
 import { DiagramEditor } from './DiagramEditor/DiagramEditor';
+import './live-uml-workspace.css';
 
 export type DiagramLanguage = 'plantuml' | 'mermaid';
 
@@ -233,6 +234,7 @@ export function LiveUmlWorkspace({
   });
   const [renderSource, setRenderSource] = useState(plantUmlSource);
   const [renderedSvg, setRenderedSvg] = useState('');
+  const [renderVersion, setRenderVersion] = useState(0);
   const [renderError, setRenderError] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [mobileView, setMobileView] = useState<MobileView>('editor');
@@ -248,6 +250,12 @@ export function LiveUmlWorkspace({
   const name = names[language];
   const languageLabel = language === 'plantuml' ? 'PlantUML' : 'Mermaid';
   const sourceExtension = language === 'plantuml' ? 'puml' : 'mmd';
+
+  function handleRendered(svg: string) {
+    setRenderedSvg(svg);
+    setRenderVersion((version) => version + 1);
+    setRenderError('');
+  }
 
   useEffect(() => {
     setRenderedSvg('');
@@ -409,6 +417,7 @@ export function LiveUmlWorkspace({
         </div>
 
         <nav className="live-uml-mobile-tabs" aria-label="Live Diagram views">
+          <button type="button" onClick={onClose}>Notes</button>
           <button type="button" className={mobileView === 'editor' ? 'active' : ''} onClick={() => setMobileView('editor')}>Source</button>
           <button type="button" className={mobileView === 'preview' ? 'active' : ''} onClick={() => setMobileView('preview')}>Preview</button>
         </nav>
@@ -456,7 +465,7 @@ export function LiveUmlWorkspace({
 
           <label className="live-uml-template">
             <span className="visually-hidden">Template</span>
-            <select key={language} defaultValue="" onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+            <select key={language} defaultValue="" title={`Choose a ${languageLabel} template`} onChange={(event: ChangeEvent<HTMLSelectElement>) => {
               if (!event.target.value) return;
               applyTemplate(event.target.value);
               event.target.value = '';
@@ -491,7 +500,7 @@ export function LiveUmlWorkspace({
               <button className="ghost-button" type="button" onClick={() => {
                 closeActionMenu();
                 fileInputRef.current?.click();
-              }}>Import file</button>
+              }} aria-label="Import diagram source file" title="Import a PlantUML or Mermaid source file">Import file</button>
               <button className="ghost-button" type="button" onClick={() => void copySource()}>
                 {copyState === 'copied' ? 'Copied' : copyState === 'error' ? 'Copy failed' : 'Copy source'}
               </button>
@@ -554,15 +563,12 @@ export function LiveUmlWorkspace({
           </div>
           <div className="live-uml-preview-canvas">
             {renderSource.trim() ? (
-              <DiagramViewport key={language}>
+              <DiagramViewport key={language} fitKey={renderVersion}>
                 {language === 'plantuml' ? (
                   <PlantUmlBlock
                     source={renderSource}
                     theme={theme}
-                    onRendered={(svg) => {
-                      setRenderedSvg(svg);
-                      setRenderError('');
-                    }}
+                    onRendered={handleRendered}
                     onError={(message) => {
                       setRenderedSvg('');
                       setRenderError(message);
@@ -572,10 +578,7 @@ export function LiveUmlWorkspace({
                   <MermaidBlock
                     source={renderSource}
                     theme={theme}
-                    onRendered={(svg) => {
-                      setRenderedSvg(svg);
-                      setRenderError('');
-                    }}
+                    onRendered={handleRendered}
                     onError={(message) => {
                       setRenderedSvg('');
                       setRenderError(message);

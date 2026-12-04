@@ -48,7 +48,13 @@ export function MarkdownEditor({
       },
     }, ...formatting];
   }, []);
+  const primaryActions = actions.filter(({ title }) =>
+    ['Find and replace', 'Markdown table', 'Undo', 'Redo', 'Bold', 'Italic', 'Heading 1'].includes(title),
+  );
+  const moreActions = actions.filter((action) => !primaryActions.includes(action));
   const hostRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
+  const moreSummaryRef = useRef<HTMLElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const editableCompartment = useRef(new Compartment()).current;
@@ -179,9 +185,9 @@ export function MarkdownEditor({
           title={`Command palette (${displayShortcut(paletteShortcut)})`}
           onClick={() => setPaletteOpen(true)}
         >
-          Commands
+          ⌘
         </button>
-        {actions.map((action) => (
+        {primaryActions.map((action) => (
           <button
             key={action.title}
             type="button"
@@ -195,6 +201,39 @@ export function MarkdownEditor({
             {action.label}
           </button>
         ))}
+        <details
+          ref={moreMenuRef}
+          className="markdown-toolbar-more"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !moreMenuRef.current?.open) return;
+            event.preventDefault();
+            moreMenuRef.current.removeAttribute('open');
+            moreSummaryRef.current?.focus();
+          }}
+        >
+          <summary ref={moreSummaryRef} aria-label="More formatting options" title="More formatting options">More <span aria-hidden="true">⌄</span></summary>
+          <div className="markdown-toolbar-menu">
+            {moreActions.map((action) => (
+              <button
+                key={action.title}
+                type="button"
+                title={`${action.title}${action.shortcut ? ` (${displayShortcut(action.shortcut)})` : ''}`}
+                aria-label={action.title}
+                aria-keyshortcuts={action.shortcut ? accessibleShortcut(action.shortcut) : undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  runAction(action);
+                  moreMenuRef.current?.removeAttribute('open');
+                  moreSummaryRef.current?.focus();
+                }}
+                disabled={readOnly && !action.allowReadOnly}
+              >
+                <span>{action.title}</span>
+                {action.shortcut && <kbd>{displayShortcut(action.shortcut)}</kbd>}
+              </button>
+            ))}
+          </div>
+        </details>
       </div>
       <div ref={hostRef} className="markdown-editor-host" />
       {paletteOpen && (

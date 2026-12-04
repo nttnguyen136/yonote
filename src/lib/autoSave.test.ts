@@ -29,12 +29,12 @@ function createMemoryStorage(): StorageLike & { dump(): Map<string, string> } {
   };
 }
 
-test('autoSave preference defaults to false and persists in storage', () => {
+test('autoSave preference defaults to true and persists in storage', () => {
   const storage = createMemoryStorage();
-  assert.equal(DEFAULT_AUTO_SAVE, false);
-  assert.equal(loadAutoSavePreference(storage), false);
-  assert.equal(parseAutoSavePreference(null), false);
-  assert.equal(parseAutoSavePreference('invalid'), false);
+  assert.equal(DEFAULT_AUTO_SAVE, true);
+  assert.equal(loadAutoSavePreference(storage), true);
+  assert.equal(parseAutoSavePreference(null), true);
+  assert.equal(parseAutoSavePreference('invalid'), true);
 
   assert.equal(saveAutoSavePreference(true, storage), true);
   assert.equal(storage.dump().get(AUTO_SAVE_STORAGE_KEY), 'true');

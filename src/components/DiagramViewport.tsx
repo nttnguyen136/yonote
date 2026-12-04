@@ -14,7 +14,7 @@ function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 }
 
-export function DiagramViewport({ children }: { children: ReactNode }) {
+export function DiagramViewport({ children, fitKey }: { children: ReactNode; fitKey?: string | number }) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -71,6 +71,30 @@ export function DiagramViewport({ children }: { children: ReactNode }) {
     document.addEventListener('fullscreenchange', update);
     return () => document.removeEventListener('fullscreenchange', update);
   }, []);
+
+  useEffect(() => {
+    let firstFrame = 0;
+    let secondFrame = 0;
+    let pendingImage: HTMLImageElement | null = null;
+    const fitWhenReady = () => {
+      const visual = contentRef.current?.querySelector<SVGGraphicsElement | HTMLImageElement>('svg, img');
+      if (!visual) return;
+      if (visual instanceof HTMLImageElement && !visual.complete) {
+        pendingImage = visual;
+        visual.addEventListener('load', fitWhenReady, { once: true });
+        return;
+      }
+      firstFrame = window.requestAnimationFrame(() => {
+        secondFrame = window.requestAnimationFrame(fitView);
+      });
+    };
+    fitWhenReady();
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+      pendingImage?.removeEventListener('load', fitWhenReady);
+    };
+  }, [fitKey]);
 
   function setZoomAroundPoint(nextZoom: number, clientX?: number, clientY?: number) {
     const clampedZoom = clampZoom(nextZoom);
@@ -178,6 +202,8 @@ export function DiagramViewport({ children }: { children: ReactNode }) {
   }
 
   const zoomPercent = Math.round(zoom * 100);
+  const touchInput = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+  const isApplePlatform = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
 
   return (
     <div
@@ -255,7 +281,11 @@ export function DiagramViewport({ children }: { children: ReactNode }) {
         </button>
       </div>
 
-      <span className="diagram-viewport-hint">Drag to move · Wheel to pan · Pinch or Ctrl/⌘ + wheel to zoom</span>
+      <span className="diagram-viewport-hint">
+        {touchInput
+          ? 'Drag with one finger to pan · Pinch with two fingers to zoom'
+          : `Drag to move · Wheel to pan · Pinch or ${isApplePlatform ? '⌘' : 'Ctrl'} + wheel to zoom`}
+      </span>
     </div>
   );
 }
